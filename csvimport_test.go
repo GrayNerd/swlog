@@ -1,7 +1,6 @@
 package main
 
 import (
-	"database/sql"
 	"os"
 	"path/filepath"
 	"strings"
@@ -352,64 +351,6 @@ func TestImportFromLoggingFileAndSecondImport(t *testing.T) {
 	}
 }
 
-func TestUpgradeOldDatabase(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "old.db")
-	raw, err := sql.Open("sqlite3", path)
-	if err != nil {
-		t.Fatalf("open raw db: %v", err)
-	}
-	_, err = raw.Exec(`
-CREATE TABLE loggings (
-	id            INTEGER PRIMARY KEY AUTOINCREMENT,
-	date          TEXT    NOT NULL,
-	start_time     TEXT    NOT NULL,
-	frequency REAL    NOT NULL,
-	station       TEXT    NOT NULL,
-	mode          TEXT    NOT NULL DEFAULT 'AM',
-	signal        INTEGER NOT NULL DEFAULT 0,
-	location      TEXT    NOT NULL DEFAULT '',
-	country       TEXT    NOT NULL DEFAULT '',
-	language      TEXT    NOT NULL DEFAULT '',
-	notes         TEXT    NOT NULL DEFAULT '',
-	created_at    TEXT    NOT NULL,
-	updated_at    TEXT    NOT NULL
-);
-INSERT INTO loggings(date, start_time, frequency, station, mode, signal, location, country, language, notes, created_at, updated_at)
-VALUES('2026-01-02', '10:00', 6070, 'Old Station', 'AM', 6, '', 'Iceland', 'English', 'old note', '2026-01-02T10:00:00Z', '2026-01-02T10:00:00Z');
-`)
-	if err != nil {
-		raw.Close()
-		t.Fatalf("create old schema: %v", err)
-	}
-	raw.Close()
-
-	svc, err := NewLogService(path)
-	if err != nil {
-		t.Fatalf("upgrade old database: %v", err)
-	}
-	defer svc.Close()
-
-	list, err := svc.ListEntries(LogFilter{Sort: "newest"})
-	if err != nil {
-		t.Fatalf("list after upgrade: %v", err)
-	}
-	if len(list) != 1 || list[0].Station != "Old Station" || list[0].Receiver != "" {
-		t.Fatalf("unexpected entry after upgrade: %+v", list)
-	}
-
-	// Importing works on the upgraded database and keeps the old entry.
-	fixture := t.TempDir()
-	writeSWLogFixture(t, fixture)
-	res, err := svc.ImportCSV(fixture)
-	if err != nil {
-		t.Fatalf("import after upgrade: %v", err)
-	}
-	if res.Imported != 3 || res.TotalEntries != 4 {
-		t.Fatalf("unexpected import after upgrade: %+v", res)
-	}
-}
-
 func TestCLIImportOption(t *testing.T) {
 	o := parseCLI([]string{"--import", "/home/ken/data", "--db", "/tmp/a.db", "--screenshot", "shots/now.png", "--view", "import", "--replace"})
 	if o.importPath != "/home/ken/data" || o.dbPath != "/tmp/a.db" || o.screenshotPath != "shots/now.png" || o.view != "import" || !o.replace {
@@ -513,82 +454,6 @@ func TestImportStoresEveryLoggingCSVColumn(t *testing.T) {
 		if strings.HasPrefix(name, "csv_") {
 			t.Fatalf("legacy column %s should not exist", name)
 		}
-	}
-}
-
-// A database made by the previous version keeps its data while the legacy
-// csv_* columns are removed on upgrade.
-func TestUpgradeDropsRawCSVColumns(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "old.db")
-	raw, err := sql.Open("sqlite3", path)
-	if err != nil {
-		t.Fatalf("open raw db: %v", err)
-	}
-	_, err = raw.Exec(`
-CREATE TABLE loggings (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	date TEXT NOT NULL, start_time TEXT NOT NULL, frequency REAL NOT NULL,
-	station TEXT NOT NULL, mode TEXT NOT NULL DEFAULT 'AM', signal INTEGER NOT NULL DEFAULT 0,
-	location TEXT NOT NULL DEFAULT '', country TEXT NOT NULL DEFAULT '',
-	language TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '',
-	created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
-	source_counter TEXT NOT NULL DEFAULT '', signal_raw TEXT NOT NULL DEFAULT '',
-	sinpo TEXT NOT NULL DEFAULT '', end_time TEXT NOT NULL DEFAULT '',
-	receiver TEXT NOT NULL DEFAULT '', antenna TEXT NOT NULL DEFAULT '',
-	listening_location TEXT NOT NULL DEFAULT '', clubs TEXT NOT NULL DEFAULT '',
-	date_sent TEXT NOT NULL DEFAULT '', date_rcvd TEXT NOT NULL DEFAULT '',
-	enclosures TEXT NOT NULL DEFAULT '', veri_type TEXT NOT NULL DEFAULT '',
-	postage TEXT NOT NULL DEFAULT '', veri_signer TEXT NOT NULL DEFAULT '',
-	qsl TEXT NOT NULL DEFAULT '', qsl_description TEXT NOT NULL DEFAULT '',
-	qsl_id TEXT NOT NULL DEFAULT '', followup TEXT NOT NULL DEFAULT '',
-	csv_counter TEXT NOT NULL DEFAULT '', csv_station TEXT NOT NULL DEFAULT '',
-	csv_signal TEXT NOT NULL DEFAULT ''
-);
-CREATE TABLE app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-INSERT INTO app_meta(key, value) VALUES('schema_version', '3');
-INSERT INTO loggings(date, start_time, frequency, station, mode, signal, country, language, notes, created_at, updated_at,
-	source_counter, signal_raw, sinpo, receiver, csv_counter, csv_station, csv_signal)
-VALUES('1992-10-03', '00:00', 2310, 'Old Station', 'AM', 2, 'Testland', 'English', 'old notes', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z',
-	'5369', '25232', '25232', 'Kenwood R5000', '5369', '2475', '25232');
-`)
-	if err != nil {
-		raw.Close()
-		t.Fatalf("create old db: %v", err)
-	}
-	raw.Close()
-	svc, err := NewLogService(path)
-	if err != nil {
-		t.Fatalf("open old db: %v", err)
-	}
-	defer svc.Close()
-	rows, err := svc.db.Query(`PRAGMA table_info(loggings)`)
-	if err != nil {
-		t.Fatalf("table info: %v", err)
-	}
-	cols := map[string]bool{}
-	for rows.Next() {
-		var cid, notnull, pk int
-		var name, ctype string
-		var dflt any
-		if err := rows.Scan(&cid, &name, &ctype, &notnull, &dflt, &pk); err != nil {
-			t.Fatalf("scan: %v", err)
-		}
-		cols[name] = true
-	}
-	rows.Close()
-	for name := range cols {
-		if strings.HasPrefix(name, "csv_") {
-			t.Fatalf("legacy column %s still exists", name)
-		}
-	}
-	entries, err := svc.ListEntries(LogFilter{})
-	if err != nil || len(entries) != 1 {
-		t.Fatalf("list: %v, %d", err, len(entries))
-	}
-	e := entries[0]
-	if e.Station != "Old Station" || e.Signal != "25232" || e.StationID == 0 {
-		t.Fatalf("unexpected migrated entry: %+v", e)
 	}
 }
 

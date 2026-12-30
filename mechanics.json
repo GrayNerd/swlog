@@ -1,0 +1,1051 @@
+{
+  "version": 1,
+  "values": [
+    {
+      "name": "original program",
+      "group": "original",
+      "value": "SWLog 0.00.0021 (VB5, PE32 x86, MSVBVM50.DLL)",
+      "source": "core_target_triage ev_59991bff542fd763b8198efc0bd5e8e5166578feac788c519936455be1a08c19; core_overview_show ev_cea4d99bae06fe17abd34ac055ba1e7dddceabb909922d7cc63a359e67f9cbe0"
+    },
+    {
+      "name": "original database engine",
+      "group": "original",
+      "value": "Microsoft Access (Jet)",
+      "source": "FUN_004358a0 @ 0x4358a0; SWLog.mdb schema"
+    },
+    {
+      "name": "original database file",
+      "group": "original",
+      "value": "SWLog.mdb",
+      "source": "FUN_004358a0 @ 0x4358a0 (DatabaseName = App.Path + \\SWLog.mdb)"
+    },
+    {
+      "name": "original database user",
+      "group": "original",
+      "value": "admin",
+      "source": "FUN_004358a0 @ 0x4358a0"
+    },
+    {
+      "name": "original database tables",
+      "group": "original",
+      "value": "Choices, Clubs, Continent, Country, Logging, Station",
+      "source": "mdb-tables SWLog.mdb"
+    },
+    {
+      "name": "original logging columns",
+      "group": "original",
+      "value": 25,
+      "unit": "columns",
+      "source": "SWLog.mdb Logging table schema"
+    },
+    {
+      "name": "original signal column",
+      "group": "original",
+      "value": "Signal TEXT (60) stored in SQLite as signal_raw",
+      "source": "SWLog.mdb Logging.Signal; person's note: signal can be replaced with signal_raw"
+    },
+    {
+      "name": "original default receiver",
+      "group": "original",
+      "value": "Kenwood R5000",
+      "source": "FUN_00434120 @ 0x434120; app/logservice.go defaultReceiver; app/frontend/src/lib/EntryEditor.svelte blankEntry"
+    },
+    {
+      "name": "original default antenna",
+      "group": "original",
+      "value": "20 m T2FD",
+      "source": "FUN_00434120 @ 0x434120; app/logservice.go defaultAntenna; app/frontend/src/lib/EntryEditor.svelte blankEntry"
+    },
+    {
+      "name": "original default location",
+      "group": "original",
+      "value": "Truesdale",
+      "source": "FUN_00434120 @ 0x434120; app/logservice.go defaultLocation; app/frontend/src/lib/EntryEditor.svelte blankEntry"
+    },
+    {
+      "name": "original station delete title",
+      "group": "original",
+      "value": "Error Deleting Station",
+      "source": "FUN_0043bfb0 @ 0x43bfb0"
+    },
+    {
+      "name": "original station delete message",
+      "group": "original",
+      "value": "Loggings exist, can not delete station!",
+      "source": "FUN_0043bfb0 @ 0x43bfb0"
+    },
+    {
+      "name": "original station delete guard query",
+      "group": "original",
+      "value": "Select count(*) as count from logging where station = <Station.Counter>; count > 0 blocks the delete",
+      "source": "FUN_0043bfb0 @ 0x43bfb0; app/lookups.go DeleteStation"
+    },
+    {
+      "name": "original date format",
+      "group": "import",
+      "value": "mm/dd/yy HH:MM:SS",
+      "source": "Logging.csv Date values; SWLog.mdb Logging.Date DateTime; ParseSWLogDate"
+    },
+    {
+      "name": "original time format",
+      "group": "import",
+      "value": "HHMM",
+      "source": "SWLog.mdb Logging.StartTime Text (4); FUN_00438a70 @ 0x438a70 (two zero-padded parts, no separator)"
+    },
+    {
+      "name": "original frequency unit",
+      "group": "import",
+      "value": "kHz",
+      "source": "SWLog.mdb Logging.Frequency Single; Logging.csv values 1420-25950"
+    },
+    {
+      "name": "original logging rows",
+      "group": "data",
+      "value": 2910,
+      "unit": "rows",
+      "source": "mdb-export SWLog.mdb Logging; Logging.csv"
+    },
+    {
+      "name": "original choices rows",
+      "group": "data",
+      "value": 45,
+      "unit": "rows",
+      "source": "Choices.csv / SWLog.mdb Choices"
+    },
+    {
+      "name": "original choice fields",
+      "group": "data",
+      "value": 7,
+      "unit": "fields",
+      "source": "Choices.csv: VeriType, Mode, Language, Receiver, Antenna, Location, Postage"
+    },
+    {
+      "name": "original countries",
+      "group": "data",
+      "value": 174,
+      "unit": "rows",
+      "source": "Country.csv / SWLog.mdb Country"
+    },
+    {
+      "name": "original stations",
+      "group": "data",
+      "value": 539,
+      "unit": "rows",
+      "source": "Station.csv / SWLog.mdb Station"
+    },
+    {
+      "name": "original distinct station names",
+      "group": "data",
+      "value": 523,
+      "unit": "names",
+      "source": "Station.csv / SWLog.mdb Station (16 names appear twice, each record with its own Counter)"
+    },
+    {
+      "name": "original loggings without a station",
+      "group": "data",
+      "value": 1,
+      "unit": "rows",
+      "source": "SWLog.mdb Logging.Station empty (Counter 8403, 1999-06-06, 21450 kHz); SWLog_copy.csv/Logging.csv"
+    },
+    {
+      "name": "original continents",
+      "group": "data",
+      "value": 7,
+      "unit": "rows",
+      "source": "Continent.csv / SWLog.mdb Continent"
+    },
+    {
+      "name": "original clubs",
+      "group": "data",
+      "value": 8,
+      "unit": "rows",
+      "source": "Clubs.csv / SWLog.mdb Clubs"
+    },
+    {
+      "name": "original validation station",
+      "group": "validation",
+      "value": "Please select a station from the list",
+      "source": "FUN_004333b0 @ 0x4333b0"
+    },
+    {
+      "name": "original validation country",
+      "group": "validation",
+      "value": "Please select a country from the list.",
+      "source": "FUN_00432b30 @ 0x432b30"
+    },
+    {
+      "name": "original validation country typing",
+      "group": "validation",
+      "value": "Please type in a country or select a country from the list.",
+      "source": "FUN_00432830 @ 0x432830"
+    },
+    {
+      "name": "original validation mode",
+      "group": "validation",
+      "value": "Please select a Mode from the list",
+      "source": "FUN_00432ef0 @ 0x432ef0"
+    },
+    {
+      "name": "original validation language",
+      "group": "validation",
+      "value": "Please select a language from the list",
+      "source": "FUN_00432c70 @ 0x432c70"
+    },
+    {
+      "name": "original validation location",
+      "group": "validation",
+      "value": "Please select a location from the list.",
+      "source": "FUN_00432db0 @ 0x432db0"
+    },
+    {
+      "name": "original validation antenna",
+      "group": "validation",
+      "value": "Please select an antenna from the list.",
+      "source": "FUN_004326f0 @ 0x4326f0"
+    },
+    {
+      "name": "original validation receiver",
+      "group": "validation",
+      "value": "Please select a receiver from the list.",
+      "source": "FUN_00433270 @ 0x433270"
+    },
+    {
+      "name": "original validation postage",
+      "group": "validation",
+      "value": "Please select post from the list or leave blank.",
+      "source": "FUN_004330b0 @ 0x4330b0; FUN_004334f0 @ 0x4334f0"
+    },
+    {
+      "name": "original validation choice",
+      "group": "validation",
+      "value": "Please select a Choice from the list",
+      "source": "FUN_00443380 @ 0x443380"
+    },
+    {
+      "name": "original country to station query",
+      "group": "original",
+      "value": "Select * from Station where Country = <country> order by name",
+      "source": "FUN_0043b600 @ 0x43b600"
+    },
+    {
+      "name": "original country list query",
+      "group": "original",
+      "value": "Select counter, name from country order by name",
+      "source": "FUN_00442aa0 @ 0x442aa0"
+    },
+    {
+      "name": "original browse by date query",
+      "group": "original",
+      "value": "Select s.name + ', ' + c.name as stat, l.* from country c , station s, logging l where l.date = #<date># and s.counter = l.station and c.counter = s.country",
+      "source": "FUN_004379d0 @ 0x4379d0"
+    },
+    {
+      "name": "original browse by country station query",
+      "group": "original",
+      "value": "select counter, name from station WHERE country = <country> order by name",
+      "source": "FUN_00442aa0 @ 0x442aa0"
+    },
+    {
+      "name": "original browse by country logging query",
+      "group": "original",
+      "value": "select counter, frequency, starttime, endtime, language, signal, comments, date, datesent, veritype from logging where station = <station> order by frequency, starttime",
+      "source": "FUN_00442aa0 @ 0x442aa0"
+    },
+    {
+      "name": "original choices query",
+      "group": "original",
+      "value": "Select field, choice from choices where field = '<field>' and choice <> '' order by choice",
+      "source": "FUN_00442f00 @ 0x442f00"
+    },
+    {
+      "name": "original menu items",
+      "group": "original",
+      "value": "File > Exit; Add > Logging, Country, Station; Browse > by Country, Date, Time, Frequency; ILGuide > Browse (ignored); Setup > Update, Choices",
+      "source": "ASCII form/menu strings; person asked to ignore ILGuide"
+    },
+    {
+      "name": "stack",
+      "group": "rebuild",
+      "value": "Wails 3 (Go) + Svelte 5 (TypeScript) + SQLite (go-sqlite3)",
+      "source": "app/go.mod; app/frontend/package.json"
+    },
+    {
+      "name": "app name",
+      "group": "ui",
+      "value": "SWLog",
+      "source": "app/main.go application.Options.Name"
+    },
+    {
+      "name": "app version",
+      "group": "ui",
+      "value": "1.7.0",
+      "source": "app/logservice.go appVersion; app/frontend/src/App.svelte"
+    },
+    {
+      "name": "window width",
+      "group": "ui",
+      "value": 1280,
+      "unit": "px",
+      "source": "app/main.go WebviewWindowOptions.Width"
+    },
+    {
+      "name": "window height",
+      "group": "ui",
+      "value": 820,
+      "unit": "px",
+      "source": "app/main.go WebviewWindowOptions.Height"
+    },
+    {
+      "name": "window minimum width",
+      "group": "ui",
+      "value": 980,
+      "unit": "px",
+      "source": "app/main.go WebviewWindowOptions.MinWidth"
+    },
+    {
+      "name": "window minimum height",
+      "group": "ui",
+      "value": 640,
+      "unit": "px",
+      "source": "app/main.go WebviewWindowOptions.MinHeight"
+    },
+    {
+      "name": "window background",
+      "group": "ui",
+      "value": "rgb(17, 22, 31)",
+      "source": "app/main.go application.NewRGB(17, 22, 31)"
+    },
+    {
+      "name": "default database path",
+      "group": "data",
+      "value": "~/.config/swlog/swlog.db",
+      "source": "app/logservice.go DefaultDatabasePath (os.UserConfigDir + swlog/swlog.db on Linux)"
+    },
+    {
+      "name": "database environment override",
+      "group": "data",
+      "value": "SWLOG_DB",
+      "source": "app/logservice.go DefaultDatabasePath"
+    },
+    {
+      "name": "sqlite schema version",
+      "group": "data",
+      "value": 6,
+      "source": "app/logservice.go migrate"
+    },
+    {
+      "name": "sqlite busy timeout",
+      "group": "data",
+      "value": 5000,
+      "unit": "ms",
+      "source": "app/logservice.go NewLogService (_busy_timeout=5000)"
+    },
+    {
+      "name": "sqlite journal mode",
+      "group": "data",
+      "value": "WAL",
+      "source": "app/logservice.go NewLogService (_journal_mode=WAL)"
+    },
+    {
+      "name": "sqlite foreign keys",
+      "group": "data",
+      "value": true,
+      "source": "app/logservice.go NewLogService (_foreign_keys=on)"
+    },
+    {
+      "name": "sqlite max open connections",
+      "group": "data",
+      "value": 1,
+      "source": "app/logservice.go NewLogService"
+    },
+    {
+      "name": "sqlite log entries table",
+      "group": "data",
+      "value": "log_entries",
+      "source": "app/logservice.go logEntriesDDL"
+    },
+    {
+      "name": "sqlite linked tables",
+      "group": "data",
+      "value": "swlog_continents, swlog_countries, swlog_stations",
+      "source": "app/logservice.go lookupTablesDDL"
+    },
+    {
+      "name": "sqlite reference tables",
+      "group": "data",
+      "value": "swlog_clubs, swlog_choices",
+      "source": "app/logservice.go lookupTablesDDL"
+    },
+    {
+      "name": "csv columns stored",
+      "group": "import",
+      "value": 25,
+      "unit": "columns",
+      "source": "app/csvimport.go csvColumnDefs"
+    },
+    {
+      "name": "import default path",
+      "group": "import",
+      "value": "/home/ken/Documents/SWL/SWLog/SWLog_copy.csv",
+      "source": "app/csvimport.go defaultImportPath"
+    },
+    {
+      "name": "import environment override",
+      "group": "import",
+      "value": "SWLOG_IMPORT_PATH",
+      "source": "app/csvimport.go SuggestedImportPath"
+    },
+    {
+      "name": "import max warnings",
+      "group": "import",
+      "value": 20,
+      "unit": "warnings",
+      "source": "app/csvimport.go maxImportWarnings"
+    },
+    {
+      "name": "import csv files",
+      "group": "import",
+      "value": "Logging.csv, Station.csv, Country.csv, Continent.csv, Clubs.csv, Choices.csv",
+      "source": "app/csvimport.go import*Name constants"
+    },
+    {
+      "name": "import access tables",
+      "group": "import",
+      "value": "Logging, Station, Country, Continent, Clubs, Choices",
+      "source": "app/csvimport.go mdbTables; exportAccessDatabase"
+    },
+    {
+      "name": "import access tool",
+      "group": "import",
+      "value": "mdb-export (mdbtools)",
+      "source": "app/csvimport.go exportAccessDatabase"
+    },
+    {
+      "name": "max station name length",
+      "group": "logbook",
+      "value": 40,
+      "unit": "characters",
+      "source": "SWLog.mdb Station.Name Text(40); app/logservice.go maxStationNameLength; app/lookups.go SaveStation"
+    },
+    {
+      "name": "max mode length",
+      "group": "logbook",
+      "value": 10,
+      "unit": "characters",
+      "source": "SWLog.mdb Logging.Mode Text(10); app/logservice.go maxModeLength"
+    },
+    {
+      "name": "max notes length",
+      "group": "logbook",
+      "value": 511,
+      "unit": "characters",
+      "source": "SWLog.mdb Logging.Notes Text(255) + Comments Text(255); app/logservice.go maxNotesLength"
+    },
+    {
+      "name": "max signal_raw length",
+      "group": "logbook",
+      "value": 60,
+      "unit": "characters",
+      "source": "SWLog.mdb Logging.Signal Text(60); app/logservice.go maxSignalRawLength"
+    },
+    {
+      "name": "max country name length",
+      "group": "reference-lists",
+      "value": 40,
+      "unit": "characters",
+      "source": "SWLog.mdb Country.Name Text(40); app/logservice.go maxCountryNameLength; app/lookups.go SaveCountry"
+    },
+    {
+      "name": "max choice field length",
+      "group": "reference-lists",
+      "value": 10,
+      "unit": "characters",
+      "source": "SWLog.mdb Choices.Field Text(10); app/lookups.go SaveChoice"
+    },
+    {
+      "name": "max choice length",
+      "group": "reference-lists",
+      "value": 15,
+      "unit": "characters",
+      "source": "SWLog.mdb Choices.Choice Text(15); app/lookups.go SaveChoice"
+    },
+    {
+      "name": "min frequency",
+      "group": "logbook",
+      "value": 0,
+      "unit": "kHz (exclusive)",
+      "source": "app/logservice.go validateEntry; app/csvimport.go importCSV"
+    },
+    {
+      "name": "max frequency",
+      "group": "logbook",
+      "value": 100000000,
+      "unit": "kHz (exclusive)",
+      "source": "app/logservice.go validateEntry; app/csvimport.go importCSV"
+    },
+    {
+      "name": "frequency decimal places",
+      "group": "logbook",
+      "value": 3,
+      "unit": "decimal places (1 Hz)",
+      "source": "app/logservice.go roundFrequency"
+    },
+    {
+      "name": "signal min",
+      "group": "signal",
+      "value": 0,
+      "unit": "S units",
+      "source": "app/logservice.go validateEntry; app/csvimport.go clampSignal"
+    },
+    {
+      "name": "signal max",
+      "group": "signal",
+      "value": 5,
+      "unit": "S units",
+      "source": "app/logservice.go validateEntry; app/csvimport.go clampSignal"
+    },
+    {
+      "name": "default mode",
+      "group": "logbook",
+      "value": "AM",
+      "source": "app/logservice.go validateEntry; app/csvimport.go importCSV"
+    },
+    {
+      "name": "default time",
+      "group": "logbook",
+      "value": "00:00",
+      "source": "app/logservice.go validateEntry"
+    },
+    {
+      "name": "default date",
+      "group": "logbook",
+      "value": "today",
+      "source": "app/logservice.go validateEntry time.Now().Format(2006-01-02)"
+    },
+    {
+      "name": "SINPO min digits",
+      "group": "signal",
+      "value": 3,
+      "unit": "digits",
+      "source": "app/csvimport.go ParseSINPO; app/frontend/src/lib/format.ts isValidSinpo"
+    },
+    {
+      "name": "SINPO max digits",
+      "group": "signal",
+      "value": 5,
+      "unit": "digits",
+      "source": "app/csvimport.go ParseSINPO; app/frontend/src/lib/format.ts isValidSinpo"
+    },
+    {
+      "name": "SINPO max digit",
+      "group": "signal",
+      "value": 5,
+      "source": "app/csvimport.go ParseSINPO"
+    },
+    {
+      "name": "signal text map: excellent/strong",
+      "group": "signal",
+      "value": 5,
+      "unit": "S units",
+      "source": "app/csvimport.go SignalForText"
+    },
+    {
+      "name": "signal text map: good",
+      "group": "signal",
+      "value": 4,
+      "unit": "S units",
+      "source": "app/csvimport.go SignalForText"
+    },
+    {
+      "name": "signal text map: fair",
+      "group": "signal",
+      "value": 3,
+      "unit": "S units",
+      "source": "app/csvimport.go SignalForText"
+    },
+    {
+      "name": "signal text map: weak",
+      "group": "signal",
+      "value": 2,
+      "unit": "S units",
+      "source": "app/csvimport.go SignalForText"
+    },
+    {
+      "name": "signal text map: poor",
+      "group": "signal",
+      "value": 1,
+      "unit": "S units",
+      "source": "app/csvimport.go SignalForText"
+    },
+    {
+      "name": "signal S/9",
+      "group": "signal",
+      "value": 5,
+      "unit": "S units",
+      "source": "app/csvimport.go SignalForText (S-meter >= 8)"
+    },
+    {
+      "name": "signal S/5",
+      "group": "signal",
+      "value": 3,
+      "unit": "S units",
+      "source": "app/csvimport.go SignalForText (S-meter >= 4)"
+    },
+    {
+      "name": "signal S-meter mapping",
+      "group": "signal",
+      "value": "S-meter >=8 -> 5; >=6 -> 4; >=4 -> 3; >=2 -> 2; else 1",
+      "source": "app/csvimport.go SignalForText"
+    },
+    {
+      "name": "signal text unknown",
+      "group": "signal",
+      "value": 0,
+      "unit": "S units",
+      "source": "app/csvimport.go SignalForText"
+    },
+    {
+      "name": "band Unknown",
+      "group": "bands",
+      "value": "frequency <= 0 kHz",
+      "source": "app/logservice.go BandForFrequency; app/frontend/src/lib/format.ts bandForFrequency"
+    },
+    {
+      "name": "band VLF",
+      "group": "bands",
+      "value": "0 < frequency < 30 kHz",
+      "source": "app/logservice.go BandForFrequency; app/frontend/src/lib/format.ts bandForFrequency"
+    },
+    {
+      "name": "band LF",
+      "group": "bands",
+      "value": "30 <= frequency < 300 kHz",
+      "source": "app/logservice.go BandForFrequency; app/frontend/src/lib/format.ts bandForFrequency"
+    },
+    {
+      "name": "band MF / MW",
+      "group": "bands",
+      "value": "300 <= frequency < 3000 kHz",
+      "source": "app/logservice.go BandForFrequency; app/frontend/src/lib/format.ts bandForFrequency"
+    },
+    {
+      "name": "band 160m",
+      "group": "bands",
+      "value": "1750 <= frequency <= 2000 kHz",
+      "source": "app/logservice.go BandForFrequency; app/frontend/src/lib/format.ts bandForFrequency"
+    },
+    {
+      "name": "band 80m",
+      "group": "bands",
+      "value": "3500 <= frequency <= 4000 kHz",
+      "source": "app/logservice.go BandForFrequency; app/frontend/src/lib/format.ts bandForFrequency"
+    },
+    {
+      "name": "band 60m",
+      "group": "bands",
+      "value": "4750 <= frequency <= 5060 kHz",
+      "source": "app/logservice.go BandForFrequency; app/frontend/src/lib/format.ts bandForFrequency"
+    },
+    {
+      "name": "band 49m",
+      "group": "bands",
+      "value": "5900 <= frequency <= 6200 kHz",
+      "source": "app/logservice.go BandForFrequency; app/frontend/src/lib/format.ts bandForFrequency"
+    },
+    {
+      "name": "band 41m",
+      "group": "bands",
+      "value": "7200 <= frequency <= 7450 kHz",
+      "source": "app/logservice.go BandForFrequency; app/frontend/src/lib/format.ts bandForFrequency"
+    },
+    {
+      "name": "band 31m",
+      "group": "bands",
+      "value": "9400 <= frequency <= 9900 kHz",
+      "source": "app/logservice.go BandForFrequency; app/frontend/src/lib/format.ts bandForFrequency"
+    },
+    {
+      "name": "band 25m",
+      "group": "bands",
+      "value": "11600 <= frequency <= 12100 kHz",
+      "source": "app/logservice.go BandForFrequency; app/frontend/src/lib/format.ts bandForFrequency"
+    },
+    {
+      "name": "band 22m",
+      "group": "bands",
+      "value": "13570 <= frequency <= 13870 kHz",
+      "source": "app/logservice.go BandForFrequency; app/frontend/src/lib/format.ts bandForFrequency"
+    },
+    {
+      "name": "band 19m",
+      "group": "bands",
+      "value": "15100 <= frequency <= 15800 kHz",
+      "source": "app/logservice.go BandForFrequency; app/frontend/src/lib/format.ts bandForFrequency"
+    },
+    {
+      "name": "band 16m",
+      "group": "bands",
+      "value": "17480 <= frequency <= 17900 kHz",
+      "source": "app/logservice.go BandForFrequency; app/frontend/src/lib/format.ts bandForFrequency"
+    },
+    {
+      "name": "band 15m",
+      "group": "bands",
+      "value": "18900 <= frequency <= 19020 kHz",
+      "source": "app/logservice.go BandForFrequency; app/frontend/src/lib/format.ts bandForFrequency"
+    },
+    {
+      "name": "band 13m",
+      "group": "bands",
+      "value": "21450 <= frequency <= 21850 kHz",
+      "source": "app/logservice.go BandForFrequency; app/frontend/src/lib/format.ts bandForFrequency"
+    },
+    {
+      "name": "band 11m",
+      "group": "bands",
+      "value": "25670 <= frequency <= 26100 kHz",
+      "source": "app/logservice.go BandForFrequency; app/frontend/src/lib/format.ts bandForFrequency"
+    },
+    {
+      "name": "band HF",
+      "group": "bands",
+      "value": "3000 <= frequency < 30000 kHz outside named bands",
+      "source": "app/logservice.go BandForFrequency; app/frontend/src/lib/format.ts bandForFrequency"
+    },
+    {
+      "name": "band VHF",
+      "group": "bands",
+      "value": "30000 <= frequency < 300000 kHz",
+      "source": "app/logservice.go BandForFrequency; app/frontend/src/lib/format.ts bandForFrequency"
+    },
+    {
+      "name": "band UHF",
+      "group": "bands",
+      "value": "frequency >= 300000 kHz",
+      "source": "app/logservice.go BandForFrequency; app/frontend/src/lib/format.ts bandForFrequency"
+    },
+    {
+      "name": "search fields count",
+      "group": "logbook",
+      "value": 18,
+      "unit": "fields",
+      "source": "app/logservice.go ListEntries (station, location, country, continent, language, notes, mode, frequency, date, receiver, antenna, listening_from, qsl_description, qsl_id, veri_signer, signal_raw, sinpo, source_counter)"
+    },
+    {
+      "name": "top stations limit",
+      "group": "stats",
+      "value": 5,
+      "unit": "stations",
+      "source": "app/logservice.go GetStats"
+    },
+    {
+      "name": "average signal filter",
+      "group": "stats",
+      "value": "signal > 0",
+      "source": "app/logservice.go GetStats"
+    },
+    {
+      "name": "logbook sort options",
+      "group": "logbook",
+      "value": "newest, oldest, frequency_asc, frequency_desc, station, signal",
+      "source": "app/logservice.go sortEntries; app/frontend/src/lib/LogbookView.svelte"
+    },
+    {
+      "name": "rebuild validation station",
+      "group": "validation",
+      "value": "please enter a station name",
+      "source": "app/logservice.go validateEntry; app/frontend/src/lib/EntryEditor.svelte"
+    },
+    {
+      "name": "rebuild station-less entry label",
+      "group": "logbook",
+      "value": "Unknown station",
+      "source": "app/frontend/src/lib/LogbookView.svelte stationLabel (muted when the entry has no station)"
+    },
+    {
+      "name": "rebuild station records after a full import",
+      "group": "data",
+      "value": 540,
+      "unit": "rows",
+      "source": "swlog --import SWLog_copy.csv: 539 Station.csv records + 1 record for the logging with no station"
+    },
+    {
+      "name": "rebuild station link repair",
+      "group": "data",
+      "value": "on open, counters in log_entries.csv_station without a station record are restored from app_meta.last_import_source, else named Unknown station",
+      "source": "app/links.go repairStationLinks; app/logservice.go NewLogService"
+    },
+    {
+      "name": "rebuild validation date",
+      "group": "validation",
+      "value": "please enter the date as YYYY-MM-DD",
+      "source": "app/logservice.go validateEntry"
+    },
+    {
+      "name": "rebuild validation time",
+      "group": "validation",
+      "value": "please enter the time (UTC) as HH:MM",
+      "source": "app/logservice.go validateEntry"
+    },
+    {
+      "name": "rebuild validation frequency",
+      "group": "validation",
+      "value": "please enter a frequency greater than 0 kHz",
+      "source": "app/logservice.go validateEntry"
+    },
+    {
+      "name": "rebuild validation frequency too large",
+      "group": "validation",
+      "value": "frequency is too large; enter it in kHz",
+      "source": "app/logservice.go validateEntry"
+    },
+    {
+      "name": "rebuild validation SINPO",
+      "group": "validation",
+      "value": "please enter the SINPO code as digits from 0 to 5 (for example 45444) or leave it empty",
+      "source": "app/logservice.go validateEntry"
+    },
+    {
+      "name": "rebuild validation signal_raw",
+      "group": "validation",
+      "value": "the signal as recorded can be at most 60 characters",
+      "source": "app/logservice.go validateEntry"
+    },
+    {
+      "name": "rebuild validation country",
+      "group": "validation",
+      "value": "please enter a country name",
+      "source": "app/lookups.go SaveCountry"
+    },
+    {
+      "name": "rebuild validation choice",
+      "group": "validation",
+      "value": "please enter the field name (for example Mode or Language); please enter a choice; Please enter both the field name and the choice.",
+      "source": "app/lookups.go SaveChoice; app/frontend/src/lib/ListsView.svelte"
+    },
+    {
+      "name": "screenshot option",
+      "group": "screenshot",
+      "value": "--screenshot <file.png>",
+      "source": "app/main.go parseCLI; app/screenshot.go"
+    },
+    {
+      "name": "screenshot show delay",
+      "group": "screenshot",
+      "value": 250,
+      "unit": "ms",
+      "source": "app/screenshot.go startScreenshotRoutine"
+    },
+    {
+      "name": "screenshot load timeout",
+      "group": "screenshot",
+      "value": 10000,
+      "unit": "ms",
+      "source": "app/screenshot.go startScreenshotRoutine"
+    },
+    {
+      "name": "screenshot draw wait",
+      "group": "screenshot",
+      "value": 2200,
+      "unit": "ms",
+      "source": "app/screenshot.go startScreenshotRoutine (about 120 frames at 60 fps)"
+    },
+    {
+      "name": "screenshot frames",
+      "group": "screenshot",
+      "value": 120,
+      "unit": "frames",
+      "source": "app/screenshot.go comment and 2200 ms wait"
+    },
+    {
+      "name": "screenshot capture attempts",
+      "group": "screenshot",
+      "value": 5,
+      "unit": "attempts",
+      "source": "app/screenshot.go startScreenshotRoutine"
+    },
+    {
+      "name": "screenshot retry delay",
+      "group": "screenshot",
+      "value": 500,
+      "unit": "ms",
+      "source": "app/screenshot.go startScreenshotRoutine"
+    },
+    {
+      "name": "max language length",
+      "group": "logbook",
+      "value": 15,
+      "unit": "characters",
+      "source": "SWLog.mdb Logging.Language Text(15); app/logservice.go maxLanguageLength"
+    },
+    {
+      "name": "max receiver length",
+      "group": "logbook",
+      "value": 15,
+      "unit": "characters",
+      "source": "SWLog.mdb Logging.Receiver Text(15); app/logservice.go maxReceiverLength"
+    },
+    {
+      "name": "max antenna length",
+      "group": "logbook",
+      "value": 15,
+      "unit": "characters",
+      "source": "SWLog.mdb Logging.Antenna Text(15); app/logservice.go maxAntennaLength"
+    },
+    {
+      "name": "max location length",
+      "group": "logbook",
+      "value": 15,
+      "unit": "characters",
+      "source": "SWLog.mdb Logging.Location Text(15); app/logservice.go maxLocationLength"
+    },
+    {
+      "name": "max postage length",
+      "group": "logbook",
+      "value": 15,
+      "unit": "characters",
+      "source": "SWLog.mdb Logging.Postage Text(15); app/logservice.go maxPostageLength"
+    },
+    {
+      "name": "max veri signer length",
+      "group": "logbook",
+      "value": 20,
+      "unit": "characters",
+      "source": "SWLog.mdb Logging.VeriSigner Text(20); app/logservice.go maxVeriSignerLength"
+    },
+    {
+      "name": "max enclosures length",
+      "group": "logbook",
+      "value": 60,
+      "unit": "characters",
+      "source": "SWLog.mdb Logging.Enclosures Text(60); app/logservice.go maxEnclosuresLength"
+    },
+    {
+      "name": "max QSL length",
+      "group": "logbook",
+      "value": 8,
+      "unit": "characters",
+      "source": "SWLog.mdb Logging.QSL Text(8); app/logservice.go maxQSLLength"
+    },
+    {
+      "name": "max QSL description length",
+      "group": "logbook",
+      "value": 40,
+      "unit": "characters",
+      "source": "SWLog.mdb Logging.[QSL Description] Text(40); app/logservice.go maxQSLDescLength"
+    },
+    {
+      "name": "max QSL ID length",
+      "group": "logbook",
+      "value": 10,
+      "unit": "characters",
+      "source": "SWLog.mdb Logging.QSLID Text(10); app/logservice.go maxQSLIDLength"
+    },
+    {
+      "name": "log_entries.station_id foreign key",
+      "group": "data",
+      "value": "swlog_countries(id)",
+      "source": "app/logservice.go logEntriesDDL; app/logservice.go entrySelectFrom; person's request"
+    },
+    {
+      "name": "swlog_stations.country_id foreign key",
+      "group": "data",
+      "value": "swlog_countries(id)",
+      "source": "app/logservice.go lookupTablesDDL"
+    },
+    {
+      "name": "swlog_countries.continent_id foreign key",
+      "group": "data",
+      "value": "swlog_continents(id)",
+      "source": "app/logservice.go lookupTablesDDL"
+    },
+    {
+      "name": "entry to station link",
+      "group": "data",
+      "value": "log_entries.csv_station = swlog_stations.counter",
+      "source": "app/logservice.go entrySelectFrom; FUN_004379d0 @ 0x4379d0; FUN_00434120 @ 0x434120"
+    },
+    {
+      "name": "local station counter prefix",
+      "group": "data",
+      "value": "L",
+      "source": "app/links.go localCounterPrefix"
+    },
+    {
+      "name": "local country counter prefix",
+      "group": "data",
+      "value": "LC",
+      "source": "app/links.go localCountryCounterPrefix"
+    },
+    {
+      "name": "logging 1991-03-19 11:55 station",
+      "group": "data",
+      "value": "2910 Radio Television Malaysia",
+      "source": "SWLog.mdb Logging Counter 7383 (03/19/91, StartTime 1155, 7295 kHz); Station Counter 2910; Country 1512 Malaysia"
+    },
+    {
+      "name": "station records in the person's logbook before the repair",
+      "group": "data",
+      "value": 524,
+      "unit": "records",
+      "source": "db_sqlite_show ev_aaf02db0ec12f4f7ae15a93f88c3a97b281257018e0a8c22918b0bbf70d7a179 (swlog_stations of ~/.config/swlog/swlog.db)"
+    },
+    {
+      "name": "station records lost by the older import",
+      "group": "data",
+      "value": 16,
+      "unit": "records",
+      "source": "540 records after the repair minus 524 before it (app/links.go repairStationLinks)"
+    },
+    {
+      "name": "loggings affected by the lost station records",
+      "group": "data",
+      "value": 29,
+      "unit": "loggings",
+      "source": "log_entries of ~/.config/swlog/swlog.db: csv_station without a swlog_stations record"
+    },
+    {
+      "name": "station records after the open-time repair",
+      "group": "data",
+      "value": 540,
+      "unit": "records",
+      "source": "db_sqlite_show ev_a6c7273d281d2e7b46320a3ddb15456218715df4577a163acdcea8fec9159752 (same database opened once by this build)"
+    },
+    {
+      "name": "missing station label",
+      "group": "logbook",
+      "value": "Station <counter> (record missing)",
+      "source": "app/frontend/src/lib/LogbookView.svelte stationLabel"
+    },
+    {
+      "name": "browse by frequency query",
+      "group": "original",
+      "value": "distinct frequency from Logging order by frequency",
+      "source": "string literal at 0x40ecd2 in swlog.exe; frmFrequency form name at 0x40ea10"
+    },
+    {
+      "name": "browse by frequency logging template",
+      "group": "original",
+      "value": "select s.name + ', ' + c.name as stat, l.* from country c, station s, logging l where frequency = 2310 and s.counter = l.station and c.counter = s.country",
+      "source": "string literal at 0x40eb31 in swlog.exe; 2310 is the sample value stored in the executable"
+    },
+    {
+      "name": "choices field list query",
+      "group": "original",
+      "value": "distinct field from choices where field <> \"\" order by field",
+      "source": "string literal at 0x410af2; app/lookups.go GetLookups (ChoiceFields)"
+    },
+    {
+      "name": "form names in the original",
+      "group": "original",
+      "value": "frmMain, frmLogging, frmFrequency, frmDate, frmILGuideBrowse, frmCountry, frmStation, frmUpdate, frmBrowseCountry, frmChoices (no frmTime)",
+      "source": "ASCII object-name strings in swlog.exe (native_bytes_find 'frm', native_data_show cstring)"
+    },
+    {
+      "name": "frequency sort tie-break",
+      "group": "logbook",
+      "value": "TimeUTC ascending",
+      "source": "app/logservice.go sortEntries; original order by frequency, starttime (FUN_00442aa0 @ 0x442aa0)"
+    }
+  ]
+}

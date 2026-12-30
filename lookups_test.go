@@ -268,15 +268,18 @@ func TestImportKeepsSameNamedStationsInDifferentCountries(t *testing.T) {
 func TestUtilityCountriesAndStations(t *testing.T) {
 	svc, _ := newTestService(t)
 
-	country, err := svc.SaveUtilityCountry(CountryRecord{Name: "Utility Testland", Continent: "International"})
+	country, err := svc.SaveUtilityCountry(CountryRecord{Name: "Utility Testland", Continent: "International", MapCountry: "United States of America"})
 	if err != nil {
 		t.Fatalf("SaveUtilityCountry: %v", err)
 	}
-	if country.ID == 0 || !country.Utility || country.Name != "Utility Testland" {
+	if country.ID == 0 || !country.Utility || country.Name != "Utility Testland" || country.MapCountry != "United States of America" {
 		t.Fatalf("unexpected utility country: %+v", country)
 	}
-	if _, err := svc.SaveUtilityCountry(CountryRecord{Name: "utility testland"}); err == nil {
+	if _, err := svc.SaveUtilityCountry(CountryRecord{Name: "utility testland", MapCountry: "United States of America"}); err == nil {
 		t.Fatal("duplicate utility country name should fail")
+	}
+	if _, err := svc.SaveUtilityCountry(CountryRecord{Name: "No Map Testland"}); err == nil {
+		t.Fatal("utility country without map country should fail")
 	}
 	lookups, err := svc.GetLookups()
 	if err != nil {
@@ -313,5 +316,15 @@ func TestUtilityCountriesAndStations(t *testing.T) {
 	}
 	if gotStation == nil || !gotStation.Utility {
 		t.Fatalf("utility station flag not persisted: %+v", gotStation)
+	}
+	entry, err := svc.SaveEntry(LogEntry{
+		Date: "2026-12-27", TimeUTC: "12:00", Frequency: 6070,
+		Station: station.Name, Country: country.Name, Mode: "AM",
+	})
+	if err != nil {
+		t.Fatalf("SaveEntry utility: %v", err)
+	}
+	if entry.Country != country.Name || entry.MapCountry != "United States of America" {
+		t.Fatalf("utility entry map country = %q / %q", entry.Country, entry.MapCountry)
 	}
 }

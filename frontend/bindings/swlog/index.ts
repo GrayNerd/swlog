@@ -6,7 +6,7 @@ export {
     LogService
 };
 
-export {
+export type {
     AppInfo,
     BandCount,
     ChoiceRecord,

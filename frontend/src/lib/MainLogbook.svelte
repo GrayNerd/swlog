@@ -62,12 +62,16 @@
       { title: "Antenna", field: "antenna", widthGrow: 1, minWidth: 100, hozAlign: "left" },
       { title: "Heard From", field: "listeningFrom", widthGrow: 1, minWidth: 100, hozAlign: "left" },
       { title: "QSL Description", field: "qslDescription", widthGrow: 1, minWidth: 130, hozAlign: "left" },
+      { title: "QSL Sent", field: "qslSent", width: 90, minWidth: 75, hozAlign: "center", tickBox: true },
+      { title: "Date Sent", field: "dateSent", width: 100, minWidth: 90, hozAlign: "center", formatter: (c) => c.getValue() ? formatDate(c.getValue(), $dateFormat) : "" },
+      { title: "QSL Rcvd", field: "qslRcvd", width: 90, minWidth: 75, hozAlign: "center", tickBox: true },
+      { title: "Date Rcvd", field: "dateRcvd", width: 100, minWidth: 90, hozAlign: "center", formatter: (c) => c.getValue() ? formatDate(c.getValue(), $dateFormat) : "" },
       { title: "Paper QSL", field: "qslPaper", width: 90, minWidth: 80, hozAlign: "center", tickBox: true },
       { title: "Electronic QSL", field: "qslEmail", width: 105, minWidth: 90, hozAlign: "center", tickBox: true },
-      { title: "Date Sent", field: "dateSent", width: 100, minWidth: 90, hozAlign: "center", formatter: (c) => c.getValue() ? formatDate(c.getValue(), $dateFormat) : "" },
-      { title: "Date Rcvd", field: "dateRcvd", width: 100, minWidth: 90, hozAlign: "center", formatter: (c) => c.getValue() ? formatDate(c.getValue(), $dateFormat) : "" },
+      { title: "QSL Attachment", field: "hasQslAttach", width: 110, minWidth: 90, hozAlign: "center", tickBox: true },
+      { title: "Audio Attachment", field: "hasAudioAttach", width: 115, minWidth: 95, hozAlign: "center", tickBox: true },
       { title: "Verification Type", field: "veriType", widthGrow: 1, minWidth: 110, hozAlign: "left" },
-      { title: "Verified By", field: "veriSigner", widthGrow: 1, minWidth: 110, hozAlign: "left" },
+      { title: "Veri Signer", field: "veriSigner", widthGrow: 1, minWidth: 110, hozAlign: "left" },
       { title: "Postage", field: "postage", width: 85, minWidth: 70, hozAlign: "left" },
       { title: "Enclosures", field: "enclosures", widthGrow: 1, minWidth: 110, hozAlign: "left" },
       { title: "Follow-up", field: "followup", width: 95, minWidth: 80, hozAlign: "center" },
@@ -89,6 +93,34 @@
   function boolFormatter(cell) {
     const checked = Number(cell.getValue()) ? " checked" : "";
     return `<input type="checkbox" class="logbook-boolean" disabled${checked} />`;
+  }
+
+  function textHeaderFilter(el, onRendered, success, cancel) {
+    const input = document.createElement("input");
+    input.type = "text";
+    input.placeholder = "Filter";
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    let timer = null;
+    const apply = (delay) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => success(input.value), delay);
+    };
+    input.addEventListener("input", () => apply(input.value === "" ? 0 : 250));
+    input.addEventListener("search", () => apply(0));
+    input.addEventListener("change", () => apply(0));
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && input.value !== "") {
+        e.preventDefault();
+        e.stopPropagation();
+        input.value = "";
+        apply(0);
+      }
+    });
+    // Tabulator reads the initial type to choose partial ("like") matching.
+    // Switch to a search input afterward so the native clear button works.
+    setTimeout(() => { input.type = "search"; }, 0);
+    return input;
   }
 
   function boolHeaderFilter(el, onRendered, success, cancel) {
@@ -133,8 +165,8 @@
       const col = {
         ...base,
         headerHozAlign: "center",
-        headerFilter: isBool ? boolHeaderFilter : "input",
-        ...(isBool ? { headerFilterLiveFilter: false, headerFilterFunc: boolFilter } : { headerFilterPlaceholder: "Filter" }),
+        headerFilter: isBool ? boolHeaderFilter : textHeaderFilter,
+        ...(isBool ? { headerFilterLiveFilter: false, headerFilterFunc: boolFilter } : {}),
         visible: visibleFields.has(field),
         ...(isBool ? { formatter: boolFormatter, sorter: "number" } : {}),
       };
@@ -495,7 +527,7 @@
   :global(.logbook-table .tabulator-row) { height: 25px !important; }
   :global(.logbook-table .tabulator-cell) { padding: 2px 8px !important; line-height: 1.2; }
   :global(.logbook-table .logbook-boolean) { width: 15px; height: 15px; accent-color: var(--accent); opacity: 1; margin: 0; }
-  :global(.logbook-table .tabulator-header-filter input[type="text"]) { height: 1.25rem; padding: 1px 5px; font-size: 0.75rem; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 3px; color: var(--fg); width: 100%; }
+  :global(.logbook-table .tabulator-header-filter input) { height: 1.25rem; padding: 1px 5px; font-size: 0.75rem; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 3px; color: var(--fg); width: 100%; }
   :global(.logbook-table .context-row) { outline: 1px solid var(--accent); }
   .context-menu { position: fixed; z-index: 200; display: flex; flex-direction: column; min-width: 110px; padding: 3px; background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: 6px; box-shadow: 0 8px 18px rgba(0,0,0,0.4); }
   .context-menu button { border: none; background: transparent; color: var(--fg); text-align: left; padding: 5px 10px; font-weight: 400; font-size: 0.85rem; border-radius: 4px; }

@@ -29,10 +29,13 @@ var reportFields = map[string]bool{
 	"date_sent": true, "date_rcvd": true, "enclosures": true,
 	"veri_type": true, "postage": true, "veri_signer": true,
 	"qsl_description": true, "followup": true,
+	"qsl_sent": true, "qsl_rcvd": true,
+	"qsl_attach": true, "qsl_audio_attach": true,
 	"extra1": true, "extra2": true, "extra3": true, "extra4": true,
 	"report1": true, "report2": true, "report3": true, "report4": true,
 	"report5": true, "report6": true, "qsl_paper": true, "qsl_email": true,
-	"credit": true,
+	"map_country": true,
+	"credit":      true,
 }
 
 var reportFieldLabels = map[string]string{
@@ -43,7 +46,8 @@ var reportFieldLabels = map[string]string{
 	"mode": "mode", "signal": "signal", "signal_raw": "signal", "signalraw": "signal", "sinpo": "signal",
 	"language": "language", "notes": "notes",
 	"receiver": "receiver", "antenna": "antenna", "heardfrom": "listening_location",
-	"listeningfrom": "listening_location", "datesent": "date_sent",
+	"listeningfrom": "listening_location", "location": "listening_location",
+	"datesent":    "date_sent",
 	"qslsentdate": "date_sent", "qsl_sent_date": "date_sent",
 	"datercvd": "date_rcvd", "datereceived": "date_rcvd", "date_rcvd": "date_rcvd",
 	"enclosures": "enclosures", "veritype": "veri_type", "postage": "postage",
@@ -51,8 +55,14 @@ var reportFieldLabels = map[string]string{
 	"qslinfo":    "qsl_description", "qsl_info": "qsl_description", "qsldescription": "qsl_description",
 	"qsldesc":  "qsl_description",
 	"followup": "followup",
+	"qslsent":  "qsl_sent",
+	"qslrcvd":  "qsl_rcvd", "qslreceived": "qsl_rcvd",
+	"qslattach": "qsl_attach", "qslattachment": "qsl_attach", "hasqslattach": "qsl_attach",
+	"audioattach": "qsl_audio_attach", "audioattachment": "qsl_audio_attach",
+	"hasaudioattach": "qsl_audio_attach", "qsl_audio_attach": "qsl_audio_attach",
 	"paperqsl": "qsl_paper", "qslpaper": "qsl_paper",
 	"electronicqsl": "qsl_email", "eqsl": "qsl_email", "qslemail": "qsl_email",
+	"mapcountry": "map_country", "map_country": "map_country",
 	"extra 1": "extra1", "extra 2": "extra2", "extra 3": "extra3", "extra 4": "extra4",
 	"extra1": "extra1", "extra2": "extra2", "extra3": "extra3", "extra4": "extra4",
 	"report 1": "report1", "report 2": "report2", "report 3": "report3",
@@ -331,6 +341,22 @@ func loggingReportValue(l LogEntry, field, credit string, extraLabels map[string
 		return l.QSLDescription, true
 	case "followup":
 		return l.Followup, true
+	case "qsl_sent":
+		return strconv.Itoa(boolInt(l.QSLSent > 0)), true
+	case "qsl_rcvd":
+		return strconv.Itoa(boolInt(l.QSLRcvd > 0)), true
+	case "qsl_attach":
+		if l.HasQSLAttach > 0 {
+			return "1", true
+		}
+		return "", true
+	case "qsl_audio_attach":
+		if l.HasAudioAttach > 0 {
+			return "1", true
+		}
+		return "", true
+	case "map_country":
+		return l.MapCountry, true
 	case "extra1":
 		return l.Extra1, true
 	case "extra2":

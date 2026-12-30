@@ -22,7 +22,8 @@
       veriSigner: "", qslDescription: "", followup: "",
       extra1: "", extra2: "", extra3: "", extra4: "",
       report1: 0, report2: 0, report3: 0, report4: 0, report5: 0, report6: 0,
-      qslPaper: 0, qslEmail: 0,
+      qslSent: 0, qslRcvd: 0, qslPaper: 0, qslEmail: 0,
+      hasQslAttach: 0, hasAudioAttach: 0,
     };
   }
 
@@ -62,6 +63,7 @@
   let stationDialog = $state(null);
   let stationCountryCombo = $state();
   let countryDialog = $state(null);
+  let mapCountryOptions = $state([]);
 
   function matchStations(text) {
     const q = normalize(text);
@@ -370,23 +372,58 @@
     }
     stationCountryCombo?.close?.();
   }
+  function titleMapCountryName(name) {
+    return String(name || "").toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase());
+  }
+  async function loadMapCountries() {
+    try {
+      const [countriesResp, regionsResp] = await Promise.all([
+        fetch("/countries.geo.json"),
+        fetch("/map_regions.geo.json"),
+      ]);
+      const countriesGeo = await countriesResp.json();
+      const regionsGeo = await regionsResp.json();
+      const seen = new Set();
+      const names = [];
+      const add = (raw) => {
+        let name = String(raw ?? "").trim();
+        if (!name) return;
+        if (name.toLowerCase() === "russia") return;
+        if (name === name.toUpperCase()) name = titleMapCountryName(name);
+        const key = normalize(name);
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+        names.push(name);
+      };
+      for (const feature of countriesGeo?.features || []) add(feature?.properties?.name);
+      for (const feature of regionsGeo?.features || []) add(feature?.properties?.name);
+      names.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+      mapCountryOptions = names;
+    } catch (err) {
+      console.warn("Could not load map countries:", err);
+    }
+  }
+
   function openCountryDialog() {
     if (!stationDialog) return;
     const raw = String(stationDialog.countryText || "").trim();
     const existing = findStationCountry(raw);
-    countryDialog = { name: existing ? "" : raw, continent: "", error: "", saving: false };
+    countryDialog = { name: existing ? "" : raw, continent: "", mapCountry: "", error: "", saving: false };
+    if (!mapCountryOptions.length) loadMapCountries();
   }
   async function saveCountryDialog() {
     if (!countryDialog || countryDialog.saving) return;
     const name = String(countryDialog.name || "").trim();
     if (!name) { countryDialog.error = "Enter a country name."; return; }
+    const mapCountry = String(countryDialog.mapCountry || "").trim();
+    if (!mapCountry) { countryDialog.error = "Choose the map country."; return; }
     countryDialog.saving = true;
     countryDialog.error = "";
     try {
       const saved = await LogService.SaveUtilityCountry({
         id: 0, name, aliases: [], continent: String(countryDialog.continent || "").trim(),
         status: "", active: true, inactive: false, listedInBoth: false, gazetteerNotes: "",
-        arabic: false, tropical: false, utility: true, stationCount: 0,
+        arabic: false, tropical: false, utility: true, mapCountry, stationCount: 0,
       });
       lookups = await LogService.GetLookups();
       const added = (lookups.countries || []).find((c) => c.id === saved.id) || saved;
@@ -513,6 +550,7 @@
   }
 
   onMount(async () => {
+    loadMapCountries();
     unsubs.push(Events.On("themeChanged", (e) => applyTheme(e.data)));
     unsubs.push(Events.On("dateFormatChanged", (e) => setDateFormat(e.data)));
     unsubs.push(Events.On("frequencyUpdate", (e) => { radioFrequency = e.data; applyRadioFrequency(); }));
@@ -775,7 +813,7 @@
         <div class="input-group compact"><label for="log-heardfrom">Heard From</label><input id="log-heardfrom" maxlength="15" bind:value={draft.listeningFrom} list="choices-location" /></div>
         <div class="input-group compact"><label for="log-postage">Postage</label><input id="log-postage" maxlength="15" bind:value={draft.postage} list="choices-postage" /></div>
         <div class="input-group compact"><label for="log-veritype">Verification Type</label><input id="log-veritype" maxlength="15" bind:value={draft.veriType} list="choices-veritype" /></div>
-        <div class="input-group compact"><label for="log-verisigner">Verified By</label><input id="log-verisigner" maxlength="20" bind:value={draft.veriSigner} /></div>
+        <div class="input-group compact"><label for="log-verisigner">Veri Signer</label><input id="log-verisigner" maxlength="20" bind:value={draft.veriSigner} /></div>
         <div class="input-group compact"><label for="log-enclosures">Enclosures</label><input id="log-enclosures" maxlength="60" bind:value={draft.enclosures} /></div>
         <div class="input-group compact"><label for="log-followup">Follow-up</label><input id="log-followup" maxlength="20" bind:value={draft.followup} /></div>
       </div>
@@ -896,6 +934,21 @@
               ariaLabel="Continent"
               maxlength="40"
               emptyText="No matching continents"
+            />
+          </div>
+          <div class="input-group">
+            <label for="new-utility-country-map">Map Country:</label>
+            <SpecialComboBox
+              id="new-utility-country-map"
+              bind:value={countryDialog.mapCountry}
+              items={mapCountryOptions}
+              getLabel={(name) => name}
+              getKey={(name) => name}
+              getFilterText={(name) => name}
+              placeholder="Type or choose a map country..."
+              ariaLabel="Map country"
+              maxlength="80"
+              emptyText="No matching map countries"
             />
           </div>
           {#if countryDialog.error}<p class="dialog-error">{countryDialog.error}</p>{/if}

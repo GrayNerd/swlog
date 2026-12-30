@@ -171,7 +171,7 @@
 <style>
   .map-shell { position: relative; display: flex; width: 100%; height: 100%; min-height: 400px; box-sizing: border-box; background: var(--bg); }
   #map { width: 100%; height: 100%; flex: 1; min-height: 400px; border: 1px solid var(--fg-muted); border-radius: 4px; overflow: hidden; background: var(--bg); }
-  .map-controls { position: absolute; top: 68px; left: 10px; z-index: 20; display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 170px; }
+  .map-controls { position: absolute; top: 10px; right: 10px; z-index: 20; display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 170px; }
   .map-control { position: relative; display: flex; flex-direction: column; box-sizing: border-box; padding: 3px; background: var(--bg-panel); color: var(--fg); border: 1px solid var(--border-strong); border-radius: 6px; box-shadow: 0 8px 18px rgba(0,0,0,0.45); }
   .control-toggle { box-sizing: border-box; width: 100%; height: 1.6rem; padding: 2px 28px 2px 8px; font-size: 0.85rem; font-weight: 400; text-align: left; color: var(--fg); background-color: var(--bg-header); border: 1px solid var(--border); border-radius: 4px; background-image: var(--select-arrow); background-repeat: no-repeat; background-position: right 9px center; white-space: nowrap; }
   .control-toggle:hover:not(:disabled) { background-color: var(--bg-hover); }

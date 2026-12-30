@@ -418,8 +418,9 @@
       "Date", "StartTime", "EndTime", "Frequency", "Station", "Country",
       "Continent", "Mode", "Signal", "Location",
       "Language", "Receiver", "Antenna", "HeardFrom",
-      "QSLDescription", "QSLPaper", "QSLEmail", "DateSent",
-      "DateRcvd", "VeriType", "VeriSigner", "Postage", "Enclosures",
+      "QSLDescription", "QSLSent", "DateSent", "QSLRcvd", "DateRcvd",
+      "QSLPaper", "QSLEmail", "QSLAttach", "AudioAttach",
+      "VeriType", "VeriSigner", "Postage", "Enclosures",
       "Followup", "Notes", "Credit",
     ];
     for (const label of [settings.extra1, settings.extra2, settings.extra3, settings.extra4]) {
@@ -434,8 +435,9 @@
       "Date", "StartTime", "EndTime", "Frequency", "Station", "Country",
       "Continent", "Mode", "Signal", "Location",
       "Language", "Receiver", "Antenna", "HeardFrom",
-      "QSLDescription", "QSLPaper", "QSLEmail", "DateSent",
-      "DateRcvd", "VeriType", "VeriSigner", "Postage", "Enclosures",
+      "QSLDescription", "QSLSent", "DateSent", "QSLRcvd", "DateRcvd",
+      "QSLPaper", "QSLEmail", "QSLAttach", "AudioAttach",
+      "VeriType", "VeriSigner", "Postage", "Enclosures",
       "Followup", "Notes",
     ];
     const add = (value) => {

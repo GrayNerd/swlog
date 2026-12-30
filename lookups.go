@@ -35,6 +35,7 @@ type CountryRecord struct {
 	Arabic         bool     `json:"arabic"`
 	Tropical       bool     `json:"tropical"`
 	Utility        bool     `json:"utility"`
+	MapCountry     string   `json:"mapCountry"`
 	StationCount   int      `json:"stationCount"`
 }
 
@@ -102,7 +103,7 @@ func (s *LogService) GetLookups() (LookupData, error) {
 		COALESCE(co.continent, ''),
 		COALESCE(co.status, ''), COALESCE(co.active, 0), COALESCE(co.inactive, 0),
 		COALESCE(co.listed_in_both, 0), COALESCE(co.gazetteer_notes, ''),
-		co.arabic, co.tropical, co.utility,
+		co.arabic, co.tropical, co.utility, COALESCE(co.map_country, ''),
 		(SELECT COUNT(*) FROM stations st WHERE st.country_id = co.id)
 		FROM countries co
 		ORDER BY co.name COLLATE NOCASE, co.id`)
@@ -115,7 +116,7 @@ func (s *LogService) GetLookups() (LookupData, error) {
 		var active, inactive, both, arabic, tropical, utility int
 		if err := rows.Scan(&c.ID, &c.Name, &aliasJSON, &c.Continent,
 			&c.Status, &active, &inactive, &both, &c.GazetteerNotes,
-			&arabic, &tropical, &utility, &c.StationCount); err != nil {
+			&arabic, &tropical, &utility, &c.MapCountry, &c.StationCount); err != nil {
 			rows.Close()
 			return out, fmt.Errorf("read country: %w", err)
 		}
@@ -302,11 +303,15 @@ func (s *LogService) DeleteStation(id int64) error {
 func (s *LogService) SaveUtilityCountry(rec CountryRecord) (CountryRecord, error) {
 	rec.Name = strings.TrimSpace(rec.Name)
 	rec.Continent = strings.TrimSpace(rec.Continent)
+	rec.MapCountry = strings.TrimSpace(rec.MapCountry)
 	if rec.Name == "" {
 		return CountryRecord{}, errors.New("please enter a country name")
 	}
 	if len([]rune(rec.Name)) > 80 {
 		return CountryRecord{}, errors.New("country name is too long (at most 80 characters)")
+	}
+	if rec.MapCountry == "" {
+		return CountryRecord{}, errors.New("please choose the map country")
 	}
 	var existing int64
 	err := s.db.QueryRow(`SELECT id FROM countries WHERE name = ? COLLATE NOCASE`, rec.Name).Scan(&existing)
@@ -317,8 +322,8 @@ func (s *LogService) SaveUtilityCountry(rec CountryRecord) (CountryRecord, error
 		return CountryRecord{}, fmt.Errorf("check country name: %w", err)
 	}
 	res, err := s.db.Exec(`INSERT INTO countries
-		(name, aliases, continent, status, active, inactive, listed_in_both, gazetteer_notes, arabic, tropical, utility)
-		VALUES(?, '[]', ?, '', 1, 0, 0, '', 0, 0, 1)`, rec.Name, rec.Continent)
+		(name, aliases, continent, status, active, inactive, listed_in_both, gazetteer_notes, arabic, tropical, utility, map_country)
+		VALUES(?, '[]', ?, '', 1, 0, 0, '', 0, 0, 1, ?)`, rec.Name, rec.Continent, rec.MapCountry)
 	if err != nil {
 		return CountryRecord{}, fmt.Errorf("add utility country: %w", err)
 	}
@@ -357,9 +362,9 @@ func (s *LogService) SaveCountry(rec CountryRecord) (CountryRecord, error) {
 		rec.Continent = existing.Continent
 	}
 	if _, err := s.db.Exec(`UPDATE countries SET name = ?, continent = ?,
-		arabic = ?, tropical = ? WHERE id = ?`,
+		arabic = ?, tropical = ?, map_country = ? WHERE id = ?`,
 		rec.Name, rec.Continent,
-		boolInt(rec.Arabic), boolInt(rec.Tropical), rec.ID); err != nil {
+		boolInt(rec.Arabic), boolInt(rec.Tropical), strings.TrimSpace(rec.MapCountry), rec.ID); err != nil {
 		return CountryRecord{}, fmt.Errorf("save country: %w", err)
 	}
 	return s.getCountryRecord(rec.ID)
@@ -373,11 +378,11 @@ func (s *LogService) getCountryRecord(id int64) (CountryRecord, error) {
 		COALESCE(co.continent, ''),
 		COALESCE(co.status, ''), COALESCE(co.active, 0), COALESCE(co.inactive, 0),
 		COALESCE(co.listed_in_both, 0), COALESCE(co.gazetteer_notes, ''),
-		co.arabic, co.tropical, co.utility,
+		co.arabic, co.tropical, co.utility, COALESCE(co.map_country, ''),
 		(SELECT COUNT(*) FROM stations st WHERE st.country_id = co.id)
 		FROM countries co
 		WHERE co.id = ?`, id).Scan(&c.ID, &c.Name, &aliasJSON, &c.Continent,
-		&c.Status, &active, &inactive, &both, &c.GazetteerNotes, &arabic, &tropical, &utility, &c.StationCount)
+		&c.Status, &active, &inactive, &both, &c.GazetteerNotes, &arabic, &tropical, &utility, &c.MapCountry, &c.StationCount)
 	if errors.Is(err, sql.ErrNoRows) {
 		return c, fmt.Errorf("country %d was not found", id)
 	}

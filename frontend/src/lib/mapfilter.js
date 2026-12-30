@@ -127,7 +127,8 @@ export function buildLogged(loggings) {
     if (typeof l.country === "string") names = [l.country];
     else if (l.country) names = [l.country];
     // reports / map can pass {country} only; use country names
-    const country = canonicalCountry(names[0]);
+    const mapped = typeof l.mapCountry === "string" ? l.mapCountry.trim() : "";
+    const country = canonicalCountry(mapped || names[0]);
     if (!country) continue;
     countries.set(country, (countries.get(country) || 0) | loggingFlags(l));
   }

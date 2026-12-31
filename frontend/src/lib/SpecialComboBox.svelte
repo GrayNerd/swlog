@@ -16,6 +16,7 @@
     getMeta = () => "",
     getKey = (item, index) => item?.id ?? index,
     getFilterText = null,
+    allowCustom = false,
     onSelect = null,
     onInput = null,
   } = $props();
@@ -90,6 +91,19 @@
 
   function handleBlur() {
     focused = false;
+    if (allowCustom) {
+      const typed = normalize(value);
+      const exact = typed
+        ? (items || []).find((item) => normalize(getLabel(item)) === typed)
+        : null;
+      if (exact) {
+        commit(exact);
+      } else {
+        open = false;
+        active = -1;
+      }
+      return;
+    }
     if (open && active >= 0 && filtered[active]) {
       commit(filtered[active]);
     } else {

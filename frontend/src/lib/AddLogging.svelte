@@ -52,7 +52,7 @@
   }
 
   let draft = $state(blankEntry());
-  let settings = $state({ showQslInfo: false, extra1: "", extra2: "", extra3: "", extra4: "", report1: "", report2: "", report3: "", report4: "", report5: "", report6: "", location: { description: "", latitude: "", longitude: "" }, equipment: { receiver: "", antenna: "" } });
+  let settings = $state({ showQslInfo: false, extra1: "", extra2: "", extra3: "", extra4: "", report1: "", report2: "", report3: "", report4: "", report5: "", report6: "", location: { description: "", latitude: "", longitude: "" }, equipment: { receiver: "", antenna: "" }, locations: [], receivers: [], antennas: [] });
   let lookups = $state({ stations: [], countries: [], choices: [], continents: [] });
   let error = $state("");
   let saving = $state(false);
@@ -172,6 +172,32 @@
   }
 
   const choicesFor = (field) => (lookups.choices || []).filter((c) => String(c.field || "").toLowerCase() === field.toLowerCase()).map((c) => c.choice);
+  function mergeOptions(...sources) {
+    const seen = new Set();
+    const out = [];
+    for (const source of sources) {
+      for (const raw of source || []) {
+        const value = String(raw ?? "").trim();
+        if (!value) continue;
+        const key = value.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push(value);
+      }
+    }
+    return out.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+  }
+  const receiverOptions = $derived.by(() => mergeOptions(
+    settings.receivers, choicesFor("Receiver"), draft.receiver ? [draft.receiver] : []
+  ));
+  const antennaOptions = $derived.by(() => mergeOptions(
+    settings.antennas, choicesFor("Antenna"), draft.antenna ? [draft.antenna] : []
+  ));
+  const postageOptions = $derived.by(() => mergeOptions(choicesFor("Postage")));
+  const heardAtOptions = $derived.by(() => mergeOptions(
+    (settings.locations || []).map((entry) => entry.name), choicesFor("Location"),
+    draft.listeningFrom ? [draft.listeningFrom] : []
+  ));
   const modeOptions = $derived(draft.mode && !modes.includes(draft.mode) ? [...modes, draft.mode] : modes);
   const liveBand = $derived(bandForFrequency(Number(draft.frequency)));
   const dateValid = $derived(Boolean(parseDateInput(formatDate(draft.date, $dateFormat), $dateFormat) || /^\d{4}-\d{2}-\d{2}$/.test(draft.date)));
@@ -1042,105 +1068,125 @@
       </div>
     </div>
 
-    <details class="technical-box" open={qslDetailsOpen} ontoggle={(e) => rememberDetailsOpen(e, "swlog.qslDetailsOpen")}>
-      <summary>QSL Details</summary>
-      <div class="qsl-details">
-        <div class="qsl-line qsl-sent-line">
-          <label class="check-line"><input type="checkbox" checked={Boolean(draft.qslSent)} onchange={(e) => { draft.qslSent = e.currentTarget.checked ? 1 : 0; }} /><span>QSL Sent</span></label>
-          {#if draft.qslSent}
-            <div class="input-group compact">
-              <label for="qsl-req-type">Request Type</label>
-              <SpecialComboBox
-                id="qsl-req-type"
-                bind:value={draft.qslReqType}
-                items={REQUEST_TYPES}
-                getLabel={(name) => name}
-                getKey={(name) => name}
-                getFilterText={(name) => name}
-                placeholder="Type or choose..."
-                ariaLabel="QSL request type"
-                maxlength="20"
-                emptyText="No matching request types"
-              />
-            </div>
-            <div class="input-group compact"><label for="qsl-date-sent">Date Sent</label><div class="date-field"><DateField id="qsl-date-sent" value={draft.dateSent} onChange={(iso) => (draft.dateSent = iso)} ariaLabel="Choose QSL sent date" /></div></div>
-            {#if String(draft.qslReqType || "").trim().toLowerCase() === "mail"}
-              <div class="input-group compact"><label for="log-postage">Postage</label><input id="log-postage" maxlength="15" bind:value={draft.postage} list="choices-postage" /></div>
-              <div class="input-group compact"><label for="log-enclosures">Enclosures</label><input id="log-enclosures" maxlength="60" bind:value={draft.enclosures} /></div>
-            {/if}
-          {/if}
-        </div>
-        <div class="qsl-line qsl-audio-followup-line">
-          <div class="qsl-attach-group qsl-audio-group">
-            <span class="qsl-attach-label">Audio</span>
-            {#if qslAudioHas}
-              <div class="qsl-audio-actions">
-                <button type="button" class="qsl-attach-button" onclick={openAudioPlayer}>Play</button>
-                <button type="button" class="qsl-attach-button" onclick={deleteQslAudio}>Delete</button>
-              </div>
-            {:else}
-              <button type="button" class="qsl-attach-button" onclick={chooseQslAudio} disabled={qslAudioBusy}>Attach</button>
-            {/if}
-          </div>
-          {#if draft.qslSent}
-            <div class="input-group compact qsl-followup-field">
-              <label for="log-followup">Follow-up</label>
-              <input id="log-followup" maxlength="20" bind:value={draft.followup} />
-            </div>
-          {/if}
-        </div>
-        {#if draft.qslSent}
-          <div class="qsl-line qsl-rcvd-line">
-            <label class="check-line"><input type="checkbox" checked={Boolean(draft.qslRcvd)} onchange={(e) => { draft.qslRcvd = e.currentTarget.checked ? 1 : 0; }} /><span>QSL Rcvd</span></label>
-            {#if draft.qslRcvd}
+    {#if settings.showQslInfo}
+      <details class="technical-box" open={qslDetailsOpen} ontoggle={(e) => rememberDetailsOpen(e, "swlog.qslDetailsOpen")}>
+        <summary>QSL Details</summary>
+        <div class="qsl-details">
+          <div class="qsl-line qsl-sent-line">
+            <label class="check-line"><input type="checkbox" checked={Boolean(draft.qslSent)} onchange={(e) => { draft.qslSent = e.currentTarget.checked ? 1 : 0; }} /><span>QSL Sent</span></label>
+            {#if draft.qslSent}
               <div class="input-group compact">
-                <label for="qsl-response-type">Response Type</label>
+                <label for="qsl-req-type">Request Type</label>
                 <SpecialComboBox
-                  id="qsl-response-type"
-                  bind:value={draft.qslResponseType}
-                  items={RESPONSE_TYPES}
+                  id="qsl-req-type"
+                  bind:value={draft.qslReqType}
+                  items={REQUEST_TYPES}
                   getLabel={(name) => name}
                   getKey={(name) => name}
                   getFilterText={(name) => name}
                   placeholder="Type or choose..."
-                  ariaLabel="QSL response type"
+                  ariaLabel="QSL request type"
                   maxlength="20"
-                  emptyText="No matching response types"
+                  emptyText="No matching request types"
                 />
               </div>
-              <div class="input-group compact"><label for="qsl-date-rcvd">Date Received</label><div class="date-field"><DateField id="qsl-date-rcvd" value={draft.dateRcvd} onChange={(iso) => (draft.dateRcvd = iso)} ariaLabel="Choose QSL received date" /></div></div>
-              <div class="input-group compact"><label for="log-veritype">Verification Type</label><input id="log-veritype" maxlength="15" bind:value={draft.veriType} list="choices-veritype" /></div>
-              <div class="input-group compact"><label for="log-verisigner">Veri Signer</label><input id="log-verisigner" maxlength="20" bind:value={draft.veriSigner} /></div>
-              <div class="qsl-attach-actions">
-                <div class="qsl-attach-group">
-                  <span class="qsl-attach-label">Images</span>
-                  {#if qslAttachments.length === 0}
-                    <button type="button" class="qsl-attach-button" onclick={chooseQslAttachment} disabled={qslAttachBusy}>Attach</button>
-                  {/if}
+              <div class="input-group compact"><label for="qsl-date-sent">Date Sent</label><div class="date-field"><DateField id="qsl-date-sent" value={draft.dateSent} onChange={(iso) => (draft.dateSent = iso)} ariaLabel="Choose QSL sent date" /></div></div>
+              {#if String(draft.qslReqType || "").trim().toLowerCase() === "mail"}
+                <div class="input-group compact">
+                <label for="log-postage">Postage</label>
+                <SpecialComboBox
+                  id="log-postage"
+                  bind:value={draft.postage}
+                  items={postageOptions}
+                  getLabel={(name) => name}
+                  getKey={(name) => name}
+                  getFilterText={(name) => name}
+                  allowCustom={true}
+                  placeholder=""
+                  ariaLabel="Postage"
+                  maxlength="15"
+                  emptyText="No matching postage"
+                />
+              </div>
+                <div class="input-group compact"><label for="log-enclosures">Enclosures</label><input id="log-enclosures" maxlength="60" bind:value={draft.enclosures} /></div>
+              {/if}
+            {/if}
+          </div>
+          <div class="qsl-line qsl-audio-followup-line">
+            <div class="qsl-attach-group qsl-audio-group">
+              <span class="qsl-attach-label">Audio</span>
+              {#if qslAudioHas}
+                <div class="qsl-audio-actions">
+                  <button type="button" class="qsl-attach-button" onclick={openAudioPlayer}>Play</button>
+                  <button type="button" class="qsl-attach-button" onclick={deleteQslAudio}>Delete</button>
                 </div>
+              {:else}
+                <button type="button" class="qsl-attach-button" onclick={chooseQslAudio} disabled={qslAudioBusy}>Attach</button>
+              {/if}
+            </div>
+            {#if draft.qslSent}
+              <div class="input-group compact qsl-followup-field">
+                <label for="log-followup">Follow-up</label>
+                <input id="log-followup" maxlength="20" bind:value={draft.followup} />
               </div>
             {/if}
           </div>
-          {#if qslAttachments.length > 0}
-            <div class="qsl-line qsl-attachments-line">
-              <div class="qsl-attachment-list">
-                {#each qslAttachments as attachment (attachment.id)}
-                  <span class="qsl-attachment-item">
-                    <span class="qsl-attachment-name" title={attachment.name || "Attachment"}>{attachment.name || "Attachment"}</span>
-                    <button type="button" class="qsl-attach-button" onclick={() => viewQslAttachment(attachment)}>View</button>
-                    <button type="button" class="qsl-attach-button" onclick={() => deleteQslAttachment(attachment)}>Delete</button>
-                  </span>
-                {/each}
-                <button type="button" class="qsl-attach-button" onclick={chooseQslAttachment} disabled={qslAttachBusy}>Attach</button>
+          {#if draft.qslSent}
+            <div class="qsl-line qsl-rcvd-line">
+              <label class="check-line"><input type="checkbox" checked={Boolean(draft.qslRcvd)} onchange={(e) => { draft.qslRcvd = e.currentTarget.checked ? 1 : 0; }} /><span>QSL Rcvd</span></label>
+              {#if draft.qslRcvd}
+                <div class="input-group compact">
+                  <label for="qsl-response-type">Response Type</label>
+                  <SpecialComboBox
+                    id="qsl-response-type"
+                    bind:value={draft.qslResponseType}
+                    items={RESPONSE_TYPES}
+                    getLabel={(name) => name}
+                    getKey={(name) => name}
+                    getFilterText={(name) => name}
+                    placeholder="Type or choose..."
+                    ariaLabel="QSL response type"
+                    maxlength="20"
+                    emptyText="No matching response types"
+                  />
+                </div>
+                <div class="input-group compact"><label for="qsl-date-rcvd">Date Received</label><div class="date-field"><DateField id="qsl-date-rcvd" value={draft.dateRcvd} onChange={(iso) => (draft.dateRcvd = iso)} ariaLabel="Choose QSL received date" /></div></div>
+                <div class="input-group compact"><label for="log-veritype">Verification Type</label><input id="log-veritype" maxlength="15" bind:value={draft.veriType} list="choices-veritype" /></div>
+                <div class="input-group compact"><label for="log-verisigner">Veri Signer</label><input id="log-verisigner" maxlength="20" bind:value={draft.veriSigner} /></div>
+                {#if qslAttachments.length === 0}
+                  <div class="qsl-attach-actions">
+                    <div class="qsl-attach-group">
+                      <span class="qsl-attach-label">Images</span>
+                      <button type="button" class="qsl-attach-button" onclick={chooseQslAttachment} disabled={qslAttachBusy}>Attach</button>
+                    </div>
+                  </div>
+                {/if}
+              {/if}
+            </div>
+            {#if qslAttachments.length > 0}
+              <div class="qsl-line qsl-attachments-line">
+                <div class="qsl-attach-group qsl-images-group">
+                  <span class="qsl-attach-label">Images</span>
+                  <div class="qsl-attachment-list">
+                    {#each qslAttachments as attachment (attachment.id)}
+                      <span class="qsl-attachment-item">
+                        <span class="qsl-attachment-name" title={attachment.name || "Attachment"}>{attachment.name || "Attachment"}</span>
+                        <button type="button" class="qsl-attach-button" onclick={() => viewQslAttachment(attachment)}>View</button>
+                        <button type="button" class="qsl-attach-button" onclick={() => deleteQslAttachment(attachment)}>Delete</button>
+                      </span>
+                    {/each}
+                    <button type="button" class="qsl-attach-button" onclick={chooseQslAttachment} disabled={qslAttachBusy}>Attach</button>
+                  </div>
+                </div>
               </div>
+            {/if}
+            <div class="qsl-line qsl-info-line">
+              <div class="input-group compact"><label for="qsl-description">QSL Info</label><input id="qsl-description" maxlength="500" bind:value={draft.qslDescription} /></div>
             </div>
           {/if}
-          <div class="qsl-line qsl-info-line">
-            <div class="input-group compact"><label for="qsl-description">QSL Info</label><input id="qsl-description" maxlength="500" bind:value={draft.qslDescription} /></div>
-          </div>
-        {/if}
-      </div>
-    </details>
+        </div>
+      </details>
+    {/if}
 
     {#if settings.extra1 || settings.extra2 || settings.extra3 || settings.extra4}
       <details class="technical-box" open={extraFieldsOpen} ontoggle={(e) => rememberDetailsOpen(e, "swlog.extraFieldsOpen")}>
@@ -1171,17 +1217,55 @@
     <details class="technical-box" open={shackDetailsOpen} ontoggle={(e) => rememberDetailsOpen(e, "swlog.shackDetailsOpen")}>
       <summary>Shack Details</summary>
       <div class="technical-grid">
-        <div class="input-group compact"><label for="log-receiver">Receiver</label><input id="log-receiver" maxlength="15" bind:value={draft.receiver} list="choices-receiver" /></div>
-        <div class="input-group compact"><label for="log-antenna">Antenna</label><input id="log-antenna" maxlength="15" bind:value={draft.antenna} list="choices-antenna" /></div>
-        <div class="input-group compact"><label for="log-heardfrom">Heard At</label><input id="log-heardfrom" maxlength="15" bind:value={draft.listeningFrom} list="choices-location" /></div>
+        <div class="input-group compact">
+          <label for="log-receiver">Receiver</label>
+          <SpecialComboBox
+            id="log-receiver"
+            bind:value={draft.receiver}
+            items={receiverOptions}
+            getLabel={(name) => name}
+            getKey={(name) => name}
+            getFilterText={(name) => name}
+            placeholder="Type or choose a receiver..."
+            ariaLabel="Receiver"
+            maxlength="15"
+            emptyText="No matching receivers"
+          />
+        </div>
+        <div class="input-group compact">
+          <label for="log-antenna">Antenna</label>
+          <SpecialComboBox
+            id="log-antenna"
+            bind:value={draft.antenna}
+            items={antennaOptions}
+            getLabel={(name) => name}
+            getKey={(name) => name}
+            getFilterText={(name) => name}
+            placeholder="Type or choose an antenna..."
+            ariaLabel="Antenna"
+            maxlength="15"
+            emptyText="No matching antennas"
+          />
+        </div>
+        <div class="input-group compact">
+          <label for="log-heardfrom">Heard At</label>
+          <SpecialComboBox
+            id="log-heardfrom"
+            bind:value={draft.listeningFrom}
+            items={heardAtOptions}
+            getLabel={(name) => name}
+            getKey={(name) => name}
+            getFilterText={(name) => name}
+            placeholder="Type or choose a location..."
+            ariaLabel="Heard At"
+            maxlength="15"
+            emptyText="No matching locations"
+          />
+        </div>
       </div>
     </details>
 
-    <datalist id="choices-receiver">{#each choicesFor("Receiver") as item}<option value={item}></option>{/each}</datalist>
-    <datalist id="choices-antenna">{#each choicesFor("Antenna") as item}<option value={item}></option>{/each}</datalist>
-    <datalist id="choices-location">{#each choicesFor("Location") as item}<option value={item}></option>{/each}</datalist>
     <datalist id="choices-veritype">{#each choicesFor("VeriType") as item}<option value={item}></option>{/each}</datalist>
-    <datalist id="choices-postage">{#each choicesFor("Postage") as item}<option value={item}></option>{/each}</datalist>
 
     <div class="button-group">
       <button type="button" onclick={resetForm} disabled={saving}>Clear</button>

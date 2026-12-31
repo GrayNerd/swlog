@@ -1002,7 +1002,7 @@
           <div class="combobox station-combo">
             <span class="field-icon" aria-hidden="true">📡</span>
             <input id="log-station" type="text" role="combobox" aria-autocomplete="list" aria-expanded={stationOpen}
-              autocomplete="off" spellcheck="false" placeholder="Type to search..." maxlength="40"
+              autocomplete="off" spellcheck="false" maxlength="40"
               value={stationText}
               onmousedown={handleStationInputMouseDown}
               onfocus={handleStationFocus}
@@ -1048,7 +1048,6 @@
           getLabel={(name) => name}
           getKey={(name) => name}
           getFilterText={(name) => name}
-          placeholder="Type or choose a language..."
           ariaLabel="Language"
           maxlength="80"
           emptyText="No matching languages"
@@ -1056,14 +1055,14 @@
       </div>
       <div class="input-group compact signal-group">
         <label for="log-signal">Signal</label>
-        <input id="log-signal" type="text" maxlength="60" placeholder="e.g. 45444 or Good" bind:value={draft.signal} />
+        <input id="log-signal" type="text" maxlength="60" bind:value={draft.signal} />
       </div>
     </div>
 
     <div class="form-row second-row">
       <div class="input-group notes-group">
         <label for="log-notes">Notes</label>
-        <textarea id="log-notes" rows="3" maxlength="511" placeholder="What you heard, programme details, interference…"
+        <textarea id="log-notes" rows="3" maxlength="511"
           bind:value={draft.notes}></textarea>
       </div>
     </div>
@@ -1084,7 +1083,6 @@
                   getLabel={(name) => name}
                   getKey={(name) => name}
                   getFilterText={(name) => name}
-                  placeholder="Type or choose..."
                   ariaLabel="QSL request type"
                   maxlength="20"
                   emptyText="No matching request types"
@@ -1144,7 +1142,6 @@
                     getLabel={(name) => name}
                     getKey={(name) => name}
                     getFilterText={(name) => name}
-                    placeholder="Type or choose..."
                     ariaLabel="QSL response type"
                     maxlength="20"
                     emptyText="No matching response types"
@@ -1456,8 +1453,8 @@
   .add-logging-window { height: 100%; overflow-y: auto; padding: 10px 14px; box-sizing: border-box; background: var(--bg); color: var(--fg); display: flex; flex-direction: column; gap: 8px; }
   .error-banner { align-self: flex-start; display: inline-flex; gap: 10px; align-items: center; background: var(--danger); color: #fff; border: none; padding: 5px 10px; border-radius: 4px; font-weight: 600; }
   .form-card { flex: 0 0 auto; background: var(--bg-alt); border: 2px solid var(--accent); border-radius: 10px; box-shadow: 0 6px 12px rgba(0,0,0,0.3); padding: 8px 8px 0; display: flex; flex-direction: column; gap: 6px; }
-  .form-row.compact-line { display: grid; grid-template-columns: 110px 72px 72px 105px 150px; gap: 10px; align-items: end; padding: 4px 6px 4px 42px; position: relative; margin-bottom: 4px; }
-  .form-row.station-row { display: grid; grid-template-columns: 330px 330px; gap: 10px; align-items: end; padding: 0 6px 4px 42px; }
+  .form-row.compact-line { display: grid; grid-template-columns: 110px 72px 72px 105px 150px; gap: 10px; align-items: end; padding: 4px 6px 0 42px; position: relative; margin-bottom: 0; }
+  .form-row.station-row { display: grid; grid-template-columns: 330px 330px; gap: 10px; align-items: end; padding: 0 6px 0 42px; }
   .clock-container { position: absolute; left: 0; top: 8px; }
   .clock-button { width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 2px solid var(--accent); background: var(--bg-header); color: var(--accent); display: grid; place-items: center; transition: transform 0.15s; }
   .clock-button:hover { transform: scale(1.1); }
@@ -1485,8 +1482,8 @@
   .opt-meta { color: var(--fg-dim); font-size: 0.72rem; }
   .plus-button { width: 1.4rem; height: 1.4rem; padding: 0; line-height: 1; font-size: 1rem; font-weight: 700; flex: 0 0 auto; }
   .radio-note { position: absolute; right: 2px; top: 0; font-size: 0.6rem; color: var(--success-fg); opacity: 0.85; pointer-events: none; }
-  .form-row.language-signal-row { display: grid; grid-template-columns: 330px 330px; gap: 10px; align-items: end; padding: 0 6px 4px 42px; }
-  .second-row { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; padding: 0 6px 4px 42px; }
+  .form-row.language-signal-row { display: grid; grid-template-columns: 330px 330px; gap: 10px; align-items: end; padding: 0 6px 0 42px; }
+  .second-row { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; padding: 0 6px 0 42px; }
   .divider { height: 1px; background: var(--border-strong); margin: 2px 6px; }
   .extra-fields-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px 10px; padding-top: 6px; }
   .check-line { display: flex; align-items: flex-start; gap: 6px; font-size: 0.8rem; font-weight: 400; color: var(--accent); line-height: 1.5; cursor: pointer; }

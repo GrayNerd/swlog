@@ -182,7 +182,7 @@ func TestSaveEntryKeepsOriginalDetails(t *testing.T) {
 		ListeningFrom: "Spruce View", DateSent: "1992-10-03",
 		DateRcvd: "1992-11-15", Enclosures: "letter, schedule", VeriType: "Full",
 		Postage: "1 IRC", VeriSigner: "John Smith",
-		QSLDescription: "Arbat Square Card", Followup: "1993-01-01",
+		QSLDescription: "Arbat Square Card", QSLReqType: "eMail", QSLResponseType: "eMail QSL", Followup: "1993-01-01",
 		Notes: "Clear signal.",
 	}
 	saved, err := svc.SaveEntry(in)
@@ -197,8 +197,8 @@ func TestSaveEntryKeepsOriginalDetails(t *testing.T) {
 		got.Antenna != "20 m T2FD" || got.ListeningFrom != "Spruce View" ||
 		got.DateSent != "1992-10-03" || got.DateRcvd != "1992-11-15" || got.Enclosures != "letter, schedule" ||
 		got.VeriType != "Full" || got.Postage != "1 IRC" || got.VeriSigner != "John Smith" ||
-		got.QSLDescription != "Arbat Square Card" ||
-		got.Followup != "1993-01-01" {
+		got.QSLDescription != "Arbat Square Card" || got.QSLReqType != "eMail" ||
+		got.QSLResponseType != "eMail QSL" || got.Followup != "1993-01-01" {
 		t.Fatalf("details were not saved: %+v", got)
 	}
 	got.Receiver = "Drake SPR-4"
@@ -296,12 +296,12 @@ func TestUtilityCountriesAndStations(t *testing.T) {
 	}
 
 	station, err := svc.SaveStation(StationRecord{
-		Name: "Utility Station Test", CountryID: country.ID, Utility: true,
+		Name: "Utility Station Test", CountryID: country.ID, Utility: true, Pirate: true,
 	})
 	if err != nil {
 		t.Fatalf("SaveStation: %v", err)
 	}
-	if !station.Utility || station.Country != "Utility Testland" {
+	if !station.Utility || !station.Pirate || station.Country != "Utility Testland" {
 		t.Fatalf("unexpected utility station: %+v", station)
 	}
 	lookups, err = svc.GetLookups()
@@ -314,8 +314,8 @@ func TestUtilityCountriesAndStations(t *testing.T) {
 			gotStation = &lookups.Stations[i]
 		}
 	}
-	if gotStation == nil || !gotStation.Utility {
-		t.Fatalf("utility station flag not persisted: %+v", gotStation)
+	if gotStation == nil || !gotStation.Utility || !gotStation.Pirate {
+		t.Fatalf("station flags not persisted: %+v", gotStation)
 	}
 	entry, err := svc.SaveEntry(LogEntry{
 		Date: "2026-12-27", TimeUTC: "12:00", Frequency: 6070,

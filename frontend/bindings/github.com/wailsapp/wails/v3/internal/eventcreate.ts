@@ -6,4 +6,25 @@
 // @ts-ignore: Unused imports
 import { Create as $Create } from "@wailsio/runtime";
 
-Object.freeze($Create.Events);
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as main$0 from "../../../../../swlog/models.js";
+
+function configure() {
+    Object.freeze(Object.assign($Create.Events, {
+        "customFieldsChanged": $$createType0,
+        "locationChanged": $$createType1,
+        "logbookFormatsChanged": $$createType2,
+        "loggingsChanged": $$createType3,
+        "shackChoicesChanged": $$createType4,
+    }));
+}
+
+// Private type creation functions
+const $$createType0 = main$0.CustomFields.createFrom;
+const $$createType1 = main$0.LocationConfig.createFrom;
+const $$createType2 = main$0.LogbookFormatsPayload.createFrom;
+const $$createType3 = main$0.LoggingChange.createFrom;
+const $$createType4 = main$0.ShackChoices.createFrom;
+
+configure();

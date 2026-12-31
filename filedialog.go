@@ -48,44 +48,15 @@ func dialogDefaultDirectory(path string) string {
 
 // chooseFile opens a file picker and returns the chosen path ("" when the user
 // cancels). defaultDir, when it is an existing directory, is the directory the
-// dialog opens in. On Linux it prefers zenity when available: the Wails GTK
-// dialog runs inside the app process on the GTK main loop and can be slow to
-// appear, while zenity is a separate process and opens immediately. Other
-// platforms (and Linux without zenity) use the native Wails dialog.
+// dialog opens in. On Linux the GTK dialog is attached to the logging window so
+// it opens in front of it with keyboard focus.
 func chooseFile(title, defaultDir string, filters []fileDialogFilter) (string, error) {
 	dir := dialogDefaultDirectory(defaultDir)
-	if runtime.GOOS == "linux" {
-		if zenity, err := exec.LookPath("zenity"); err == nil {
-			args := []string{"--file-selection", "--title=" + title}
-			if dir != "" {
-				args = append(args, "--filename="+withTrailingSeparator(dir))
-			}
-			for _, f := range filters {
-				args = append(args, "--file-filter="+f.name+" | "+strings.Join(f.patterns, " "))
-			}
-			cmd := exec.Command(zenity, args...)
-			var stderr bytes.Buffer
-			cmd.Stderr = &stderr
-			output, err := cmd.Output()
-			if err == nil {
-				return strings.TrimSpace(string(output)), nil
-			}
-			var exitErr *exec.ExitError
-			if errors.As(err, &exitErr) {
-				// zenity exits 1 both when the user cancels and when it
-				// fails; it only explains failures on stderr.
-				if exitErr.ExitCode() == 1 && stderr.Len() == 0 {
-					return "", nil // cancelled
-				}
-				// zenity ran but failed (bad filter, no display, ...): fall
-				// through to the Wails dialog.
-			} else {
-				return "", fmt.Errorf("could not open file dialog: %w", err)
-			}
-		}
+	app := application.Get()
+	dialog := app.Dialog.OpenFile().SetTitle(title)
+	if w, exists := app.Window.GetByName("addlogging"); exists {
+		dialog = dialog.AttachToWindow(w)
 	}
-
-	dialog := application.Get().Dialog.OpenFile().SetTitle(title)
 	if dir != "" {
 		dialog = dialog.SetDirectory(dir)
 	}

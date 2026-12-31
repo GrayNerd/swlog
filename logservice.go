@@ -41,7 +41,7 @@ const (
 const (
 	maxStationNameLength = 40
 	maxCountryNameLength = 40
-	maxModeLength        = 10
+	maxModeLength        = 16 // longest value in frontend/src/lib/modes.json
 	maxLanguageLength    = 80
 	maxReceiverLength    = 15
 	maxAntennaLength     = 15
@@ -121,9 +121,10 @@ type LogEntry struct {
 	HasQSLAttach   int `json:"hasQslAttach"`
 	HasAudioAttach int `json:"hasAudioAttach"`
 
-	// QSLPaper and QSLEmail record paper/electronic QSL confirmation.
-	QSLPaper int `json:"qslPaper"`
-	QSLEmail int `json:"qslEmail"`
+	// QSLReqType records how the QSL was requested (Mail, eMail, Forum, Other).
+	QSLReqType string `json:"qslReqType"`
+	// QSLResponseType records the response received (Paper QSL or eMail QSL).
+	QSLResponseType string `json:"qslResponseType"`
 }
 
 // LoggingChange is the payload of the loggingsChanged event.
@@ -206,6 +207,17 @@ type LogService struct {
 	pollWake   chan struct{}
 
 	pendingEditID int64
+
+	attachMu         sync.Mutex
+	attachAdds       []pendingQSLAttachment
+	attachDeletes    map[int64]bool
+	nextAttachTempID int64
+
+	audioMu         sync.Mutex
+	audioPending    []byte
+	audioPendingSet bool
+	audioDelete     bool
+	audioName       string
 }
 
 // DefaultDatabasePath returns the per-user database location.
@@ -284,8 +296,86 @@ func (s *LogService) migrate() error {
 		}
 		version = "29"
 	}
-	if version != "29" {
-		return fmt.Errorf("unsupported database schema version %s (expected 29)", version)
+	if version == "29" {
+		if _, err := s.db.Exec(`ALTER TABLE stations ADD COLUMN pirate INTEGER NOT NULL DEFAULT 0`); err != nil {
+			return fmt.Errorf("add stations.pirate: %w", err)
+		}
+		if _, err := s.db.Exec(`INSERT INTO app_meta(key, value) VALUES('schema_version', '30')
+			ON CONFLICT(key) DO UPDATE SET value = excluded.value`); err != nil {
+			return fmt.Errorf("record schema version: %w", err)
+		}
+		version = "30"
+	}
+	if version == "30" {
+		if _, err := s.db.Exec(`ALTER TABLE loggings ADD COLUMN qsl_req_type TEXT`); err != nil {
+			return fmt.Errorf("add loggings.qsl_req_type: %w", err)
+		}
+		if _, err := s.db.Exec(`INSERT INTO app_meta(key, value) VALUES('schema_version', '31')
+			ON CONFLICT(key) DO UPDATE SET value = excluded.value`); err != nil {
+			return fmt.Errorf("record schema version: %w", err)
+		}
+		version = "31"
+	}
+	if version == "31" {
+		tx, err := s.db.Begin()
+		if err != nil {
+			return fmt.Errorf("start qsl response type migration: %w", err)
+		}
+		defer tx.Rollback()
+		steps := []struct {
+			what string
+			sql  string
+		}{
+			{"add loggings.qsl_response_type", `ALTER TABLE loggings ADD COLUMN qsl_response_type TEXT`},
+			{"populate loggings.qsl_response_type", `UPDATE loggings SET qsl_response_type = CASE
+				WHEN COALESCE(qsl_paper, 0) <> 0 THEN 'Paper QSL'
+				WHEN COALESCE(qsl_email, 0) <> 0 THEN 'eMail QSL'
+				ELSE '' END`},
+			{"drop loggings.qsl_email", `ALTER TABLE loggings DROP COLUMN qsl_email`},
+			{"drop loggings.qsl_paper", `ALTER TABLE loggings DROP COLUMN qsl_paper`},
+			{"record schema version", `INSERT INTO app_meta(key, value) VALUES('schema_version', '32')
+				ON CONFLICT(key) DO UPDATE SET value = excluded.value`},
+		}
+		for _, step := range steps {
+			if _, err := tx.Exec(step.sql); err != nil {
+				return fmt.Errorf("%s: %w", step.what, err)
+			}
+		}
+		if err := tx.Commit(); err != nil {
+			return fmt.Errorf("finish qsl response type migration: %w", err)
+		}
+		version = "32"
+	}
+	if version == "32" {
+		tx, err := s.db.Begin()
+		if err != nil {
+			return fmt.Errorf("start QSL attachments migration: %w", err)
+		}
+		defer tx.Rollback()
+		steps := []struct {
+			what string
+			sql  string
+		}{
+			{"create qsl_attachments table", qslAttachmentsDDLFinal()},
+			{"migrate existing QSL attachments", `INSERT INTO qsl_attachments(logging_id, name, data, created_at)
+				SELECT id, '', qsl_attach, COALESCE(created_at, '') FROM loggings
+				WHERE qsl_attach IS NOT NULL AND length(qsl_attach) > 0`},
+			{"drop loggings.qsl_attach", `ALTER TABLE loggings DROP COLUMN qsl_attach`},
+			{"record schema version", `INSERT INTO app_meta(key, value) VALUES('schema_version', '33')
+				ON CONFLICT(key) DO UPDATE SET value = excluded.value`},
+		}
+		for _, step := range steps {
+			if _, err := tx.Exec(step.sql); err != nil {
+				return fmt.Errorf("%s: %w", step.what, err)
+			}
+		}
+		if err := tx.Commit(); err != nil {
+			return fmt.Errorf("finish QSL attachments migration: %w", err)
+		}
+		version = "33"
+	}
+	if version != "33" {
+		return fmt.Errorf("unsupported database schema version %s (expected 33)", version)
 	}
 	return s.checkForeignKeys()
 }
@@ -307,10 +397,13 @@ func (s *LogService) createFreshDatabase() error {
 	if _, err := tx.Exec(logEntriesIndexesDDLFinal()); err != nil {
 		return fmt.Errorf("create loggings indexes: %w", err)
 	}
+	if _, err := tx.Exec(qslAttachmentsDDLFinal()); err != nil {
+		return fmt.Errorf("create qsl_attachments table: %w", err)
+	}
 	if err := seedNASWACountries(tx); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`INSERT INTO app_meta(key, value) VALUES('schema_version', '29')
+	if _, err := tx.Exec(`INSERT INTO app_meta(key, value) VALUES('schema_version', '33')
 		ON CONFLICT(key) DO UPDATE SET value = excluded.value`); err != nil {
 		return fmt.Errorf("record schema version: %w", err)
 	}
@@ -342,7 +435,8 @@ CREATE TABLE stations (
 	country_id        INTEGER REFERENCES countries(id) ON DELETE SET NULL,
 	station_time      INTEGER NOT NULL DEFAULT 0,
 	station_religious INTEGER NOT NULL DEFAULT 0,
-	utility           INTEGER NOT NULL DEFAULT 0
+	utility           INTEGER NOT NULL DEFAULT 0,
+	pirate            INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE choices (
 	field  TEXT NOT NULL,
@@ -436,14 +530,11 @@ func scanEntry(rows interface{ Scan(...any) error }) (LogEntry, error) {
 		&e.Extra1, &e.Extra2, &e.Extra3, &e.Extra4,
 		&e.Report1, &e.Report2, &e.Report3, &e.Report4, &e.Report5, &e.Report6,
 		&e.QSLSent, &e.QSLRcvd, &e.HasQSLAttach, &e.HasAudioAttach,
-		&e.QSLPaper, &e.QSLEmail)
+		&e.QSLReqType, &e.QSLResponseType)
 	if err != nil {
 		return e, err
 	}
 	e.Band = BandForFrequency(e.Frequency)
-	// Paper QSL verification is recorded by date_rcvd: a non-empty received
-	// date means the QSL was verified on paper.
-	e.QSLPaper = boolInt(strings.TrimSpace(e.DateRcvd) != "")
 	return e, nil
 }
 
@@ -465,9 +556,9 @@ var entryColumns = `e.id, e.date, e.start_time, e.frequency,
 	COALESCE(e.extra1, ''), COALESCE(e.extra2, ''), COALESCE(e.extra3, ''), COALESCE(e.extra4, ''),
 	COALESCE(e.report1, 0), COALESCE(e.report2, 0), COALESCE(e.report3, 0), COALESCE(e.report4, 0), COALESCE(e.report5, 0), COALESCE(e.report6, 0),
 	COALESCE(e.qsl_sent, 0), COALESCE(e.qsl_rcvd, 0),
-	CASE WHEN e.qsl_attach IS NOT NULL AND length(e.qsl_attach) > 0 THEN 1 ELSE 0 END,
+	CASE WHEN EXISTS (SELECT 1 FROM qsl_attachments qa WHERE qa.logging_id = e.id) THEN 1 ELSE 0 END,
 	CASE WHEN e.qsl_audio_attach IS NOT NULL AND length(e.qsl_audio_attach) > 0 THEN 1 ELSE 0 END,
-	COALESCE(e.qsl_paper, 0), COALESCE(e.qsl_email, 0)`
+	COALESCE(e.qsl_req_type, ''), COALESCE(e.qsl_response_type, '')`
 
 // ListEntries returns log entries matching the filter, sorted as requested.
 func (s *LogService) ListEntries(filter LogFilter) ([]LogEntry, error) {
@@ -601,12 +692,13 @@ func validateEntry(e *LogEntry) error {
 	e.ListeningFrom = strings.TrimSpace(e.ListeningFrom)
 	e.DateSent = strings.TrimSpace(e.DateSent)
 	e.DateRcvd = strings.TrimSpace(e.DateRcvd)
-	e.QSLPaper = boolInt(e.DateRcvd != "")
 	e.Enclosures = strings.TrimSpace(e.Enclosures)
 	e.VeriType = strings.TrimSpace(e.VeriType)
 	e.Postage = strings.TrimSpace(e.Postage)
 	e.VeriSigner = strings.TrimSpace(e.VeriSigner)
 	e.QSLDescription = strings.TrimSpace(e.QSLDescription)
+	e.QSLReqType = strings.TrimSpace(e.QSLReqType)
+	e.QSLResponseType = strings.TrimSpace(e.QSLResponseType)
 	e.Followup = strings.TrimSpace(e.Followup)
 	e.Extra1 = strings.TrimSpace(e.Extra1)
 	e.Extra2 = strings.TrimSpace(e.Extra2)
@@ -740,14 +832,19 @@ func (s *LogService) SaveEntry(entry LogEntry) (LogEntry, error) {
 		return LogEntry{}, errors.New("please enter a station name")
 	}
 	entry.StationID = stationID
+	audioMode, audioData := s.pendingAudioForSave()
 	if entry.ID == 0 {
+		var audioArg any
+		if audioMode == 1 {
+			audioArg = audioData
+		}
 		res, err := s.db.Exec(`INSERT INTO loggings
 			(date, start_time, frequency, mode, signal, language, notes, created_at, updated_at,
 			 end_time, receiver, antenna, listening_location, qsl_sent_date, qsl_rcvd_date,
 			 qsl_enclosures, qsl_veri_type, qsl_postage, qsl_veri_signer, qsl_description, qsl_followup, station_id,
 			 extra1, extra2, extra3, extra4, report1, report2, report3, report4, report5, report6,
-			 qsl_sent, qsl_rcvd, qsl_paper, qsl_email)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			 qsl_sent, qsl_rcvd, qsl_req_type, qsl_response_type, qsl_audio_attach)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			entry.Date, entry.TimeUTC, entry.Frequency, entry.Mode, entry.Signal,
 			entry.Language, entry.Notes, now, now,
 			entry.EndTime, entry.Receiver, entry.Antenna, entry.ListeningFrom,
@@ -757,7 +854,7 @@ func (s *LogService) SaveEntry(entry LogEntry) (LogEntry, error) {
 			boolInt(entry.Report1 > 0), boolInt(entry.Report2 > 0), boolInt(entry.Report3 > 0),
 			boolInt(entry.Report4 > 0), boolInt(entry.Report5 > 0), boolInt(entry.Report6 > 0),
 			boolInt(entry.QSLSent > 0), boolInt(entry.QSLRcvd > 0),
-			boolInt(entry.QSLPaper > 0), boolInt(entry.QSLEmail > 0))
+			entry.QSLReqType, entry.QSLResponseType, audioArg)
 		if err != nil {
 			return LogEntry{}, fmt.Errorf("save log entry: %w", err)
 		}
@@ -765,6 +862,10 @@ func (s *LogService) SaveEntry(entry LogEntry) (LogEntry, error) {
 		if err != nil {
 			return LogEntry{}, fmt.Errorf("save log entry: %w", err)
 		}
+		if err := s.applyQSLAttachmentDraft(id); err != nil {
+			return LogEntry{}, err
+		}
+		s.clearAudioDraft()
 		emitEvent("loggingsChanged", LoggingChange{Action: "added", ID: id})
 		return s.GetEntry(id)
 	}
@@ -776,7 +877,8 @@ func (s *LogService) SaveEntry(entry LogEntry) (LogEntry, error) {
 		qsl_sent_date = ?, qsl_rcvd_date = ?, qsl_enclosures = ?, qsl_veri_type = ?, qsl_postage = ?,
 		qsl_veri_signer = ?, qsl_description = ?, qsl_followup = ?, station_id = ?,
 		extra1 = ?, extra2 = ?, extra3 = ?, extra4 = ?, report1 = ?, report2 = ?, report3 = ?, report4 = ?,
-		report5 = ?, report6 = ?, qsl_sent = ?, qsl_rcvd = ?, qsl_paper = ?, qsl_email = ?
+		report5 = ?, report6 = ?, qsl_sent = ?, qsl_rcvd = ?, qsl_req_type = ?, qsl_response_type = ?,
+		qsl_audio_attach = CASE WHEN ? = 1 THEN ? WHEN ? = 2 THEN NULL ELSE qsl_audio_attach END
 		WHERE id = ?`,
 		entry.Date, entry.TimeUTC, entry.Frequency, entry.Mode, entry.Signal,
 		entry.Language, entry.Notes, now,
@@ -787,7 +889,7 @@ func (s *LogService) SaveEntry(entry LogEntry) (LogEntry, error) {
 		boolInt(entry.Report1 > 0), boolInt(entry.Report2 > 0), boolInt(entry.Report3 > 0),
 		boolInt(entry.Report4 > 0), boolInt(entry.Report5 > 0), boolInt(entry.Report6 > 0),
 		boolInt(entry.QSLSent > 0), boolInt(entry.QSLRcvd > 0),
-		boolInt(entry.QSLPaper > 0), boolInt(entry.QSLEmail > 0), entry.ID)
+		entry.QSLReqType, entry.QSLResponseType, audioMode, audioData, audioMode, entry.ID)
 	if err != nil {
 		return LogEntry{}, fmt.Errorf("update log entry: %w", err)
 	}
@@ -795,6 +897,10 @@ func (s *LogService) SaveEntry(entry LogEntry) (LogEntry, error) {
 	if affected == 0 {
 		return LogEntry{}, fmt.Errorf("entry %d was not found", entry.ID)
 	}
+	if err := s.applyQSLAttachmentDraft(entry.ID); err != nil {
+		return LogEntry{}, err
+	}
+	s.clearAudioDraft()
 	emitEvent("loggingsChanged", LoggingChange{Action: "updated", ID: entry.ID})
 	saved, err := s.GetEntry(entry.ID)
 	if err != nil {
@@ -1204,10 +1310,7 @@ CREATE TABLE loggings (
 	qsl_veri_signer      TEXT,
 	qsl_description      TEXT,
 	qsl_followup         TEXT,
-	qsl_attach           BLOB,
 	qsl_audio_attach     BLOB,
-	qsl_paper        INTEGER,
-	qsl_email        INTEGER,
 	extra1           TEXT,
 	extra2           TEXT,
 	extra3           TEXT,
@@ -1219,7 +1322,9 @@ CREATE TABLE loggings (
 	report5          INTEGER,
 	report6          INTEGER,
 	created_at       TEXT,
-	updated_at       TEXT
+	updated_at       TEXT,
+	qsl_req_type     TEXT,
+	qsl_response_type TEXT
 )`
 }
 
@@ -1228,4 +1333,16 @@ func logEntriesIndexesDDLFinal() string {
 CREATE INDEX idx_loggings_date ON loggings(date DESC, start_time DESC);
 CREATE INDEX idx_loggings_station_id ON loggings(station_id);
 CREATE INDEX idx_loggings_frequency ON loggings(frequency);`
+}
+
+func qslAttachmentsDDLFinal() string {
+	return `
+CREATE TABLE qsl_attachments (
+	id         INTEGER PRIMARY KEY AUTOINCREMENT,
+	logging_id INTEGER NOT NULL REFERENCES loggings(id) ON DELETE CASCADE,
+	name       TEXT NOT NULL DEFAULT '',
+	data       BLOB NOT NULL,
+	created_at TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX idx_qsl_attachments_logging_id ON qsl_attachments(logging_id);`
 }

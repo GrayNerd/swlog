@@ -77,16 +77,16 @@ func (a *LogService) ShowAddLoggingWindow(id int64) error {
 	opts := application.WebviewWindowOptions{
 		Name:             "addlogging",
 		Title:            title,
-		Width:            1180,
-		Height:           760,
-		MinWidth:         960,
-		MinHeight:        600,
+		Width:            1024,
+		Height:           600,
+		MinWidth:         1024,
+		MinHeight:        200,
+		DisableResize:    true,
 		InitialPosition:  application.WindowCentered,
 		URL:              "/#addlogging",
 		BackgroundColour: a.windowBackground(),
 		Linux:            application.LinuxWindow{Menu: application.NewMenu()},
 	}
-	applySavedWindowGeometry("addlogging", &opts)
 	win := app.Window.NewWithOptions(opts)
 	configureSettingsWindow(win)
 	return nil

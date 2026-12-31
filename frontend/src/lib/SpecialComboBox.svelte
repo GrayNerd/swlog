@@ -69,6 +69,17 @@
     active = nextItems.length ? 0 : -1;
   }
 
+  function handleInputMouseDown(event) {
+    if (disabled || !focused) return;
+    if (open) {
+      open = false;
+      active = -1;
+    } else {
+      open = true;
+      active = filtered.length ? 0 : -1;
+    }
+  }
+
   function commit(item) {
     if (!item) return;
     value = getLabel(item);
@@ -141,6 +152,7 @@
     {disabled}
     {maxlength}
     value={value}
+    onmousedown={handleInputMouseDown}
     onfocus={handleFocus}
     oninput={handleInput}
     onblur={handleBlur}
@@ -173,8 +185,10 @@
 <style>
   .special-combo { position: relative; flex: 1; min-width: 0; width: 100%; }
   .special-combo input {
-    box-sizing: border-box; width: 100%; height: 1.4rem; padding: 2px 7px;
-    font-size: 11pt; font-weight: 400; color: var(--fg); background: var(--bg-header);
+    box-sizing: border-box; width: 100%; height: 1.4rem; padding: 2px 26px 2px 7px;
+    font-size: 11pt; font-weight: 400; color: var(--fg); background-color: var(--bg-header);
+    background-image: var(--select-arrow); background-repeat: no-repeat;
+    background-position: right 8px center;
     border: 1px solid var(--border); border-radius: 4px; min-width: 0;
   }
   .special-combo input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--focus-ring); }
@@ -186,7 +200,7 @@
     box-shadow: 0 8px 20px rgba(0,0,0,0.45);
   }
   .special-combo-list li {
-    display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px;
+    display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 8px;
     font-size: 0.8rem; color: var(--fg); cursor: pointer;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }

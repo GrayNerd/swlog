@@ -6,7 +6,7 @@ export {
     LogService
 };
 
-export type {
+export {
     AppInfo,
     BandCount,
     ChoiceRecord,
@@ -31,6 +31,9 @@ export type {
     LoggingListLayout,
     LookupData,
     ModeCount,
+    QSLAAudioInfo,
+    QSLAAudioPlayback,
+    QSLAttachment,
     ReferenceListColumn,
     ReferenceListLayout,
     Report,

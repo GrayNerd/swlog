@@ -109,18 +109,18 @@ func TestLogEntriesLinkToStationCountryContinentRecords(t *testing.T) {
 	if hasColumn(entryCols, "qsl_id") || !hasColumn(entryCols, "qsl_sent") || !hasColumn(entryCols, "qsl_rcvd") {
 		t.Fatalf("loggings should not have qsl_id and should have qsl_sent/qsl_rcvd: %v", entryCols)
 	}
-	if !hasColumn(entryCols, "qsl_attach") || !hasColumn(entryCols, "qsl_audio_attach") {
-		t.Fatalf("loggings is missing QSL attachment columns: %v", entryCols)
+	if hasColumn(entryCols, "qsl_attach") || !hasColumn(entryCols, "qsl_audio_attach") {
+		t.Fatalf("loggings should use qsl_attachments table and keep qsl_audio_attach: %v", entryCols)
 	}
 	wantOrder := []string{
 		"id", "date", "start_time", "frequency", "mode", "language", "station_id",
 		"signal", "notes", "end_time", "receiver", "antenna",
 		"listening_location", "qsl_sent", "qsl_sent_date", "qsl_rcvd", "qsl_rcvd_date",
 		"qsl_enclosures", "qsl_veri_type", "qsl_postage", "qsl_veri_signer",
-		"qsl_description", "qsl_followup", "qsl_attach", "qsl_audio_attach", "qsl_paper", "qsl_email",
+		"qsl_description", "qsl_followup", "qsl_audio_attach",
 		"extra1", "extra2", "extra3", "extra4",
 		"report1", "report2", "report3", "report4", "report5", "report6",
-		"created_at", "updated_at",
+		"created_at", "updated_at", "qsl_req_type", "qsl_response_type",
 	}
 	if len(entryCols) != len(wantOrder) {
 		t.Fatalf("loggings columns = %v, want %v", entryCols, wantOrder)

@@ -115,8 +115,9 @@ export function canonicalCountry(name) {
 export function loggingFlags(logging) {
   let flags = CATEGORY_BITS.heard;
   if (logging?.hasAudioAttach) flags |= CATEGORY_BITS.audio;
-  if (Number(logging?.qslEmail) > 0) flags |= CATEGORY_BITS.eqsl;
-  if (Number(logging?.qslPaper) > 0 || String(logging?.dateRcvd ?? "").trim() !== "") flags |= CATEGORY_BITS.paper;
+  const responseType = String(logging?.qslResponseType ?? "").trim().toLowerCase();
+  if (responseType === "email qsl") flags |= CATEGORY_BITS.eqsl;
+  if (responseType === "paper qsl" || String(logging?.dateRcvd ?? "").trim() !== "") flags |= CATEGORY_BITS.paper;
   return flags;
 }
 

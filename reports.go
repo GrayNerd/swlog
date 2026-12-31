@@ -30,10 +30,10 @@ var reportFields = map[string]bool{
 	"veri_type": true, "postage": true, "veri_signer": true,
 	"qsl_description": true, "followup": true,
 	"qsl_sent": true, "qsl_rcvd": true,
-	"qsl_attach": true, "qsl_audio_attach": true,
+	"qsl_attach": true, "qsl_audio_attach": true, "qsl_req_type": true,
 	"extra1": true, "extra2": true, "extra3": true, "extra4": true,
 	"report1": true, "report2": true, "report3": true, "report4": true,
-	"report5": true, "report6": true, "qsl_paper": true, "qsl_email": true,
+	"report5": true, "report6": true, "qsl_response_type": true,
 	"map_country": true,
 	"credit":      true,
 }
@@ -53,15 +53,15 @@ var reportFieldLabels = map[string]string{
 	"enclosures": "enclosures", "veritype": "veri_type", "postage": "postage",
 	"verisigner": "veri_signer",
 	"qslinfo":    "qsl_description", "qsl_info": "qsl_description", "qsldescription": "qsl_description",
-	"qsldesc":  "qsl_description",
-	"followup": "followup",
-	"qslsent":  "qsl_sent",
-	"qslrcvd":  "qsl_rcvd", "qslreceived": "qsl_rcvd",
+	"qsldesc":    "qsl_description",
+	"followup":   "followup",
+	"qslsent":    "qsl_sent",
+	"qslreqtype": "qsl_req_type", "requesttype": "qsl_req_type",
+	"qslrcvd": "qsl_rcvd", "qslreceived": "qsl_rcvd",
 	"qslattach": "qsl_attach", "qslattachment": "qsl_attach", "hasqslattach": "qsl_attach",
 	"audioattach": "qsl_audio_attach", "audioattachment": "qsl_audio_attach",
 	"hasaudioattach": "qsl_audio_attach", "qsl_audio_attach": "qsl_audio_attach",
-	"paperqsl": "qsl_paper", "qslpaper": "qsl_paper",
-	"electronicqsl": "qsl_email", "eqsl": "qsl_email", "qslemail": "qsl_email",
+	"qslresponsetype": "qsl_response_type", "responsetype": "qsl_response_type",
 	"mapcountry": "map_country", "map_country": "map_country",
 	"extra 1": "extra1", "extra 2": "extra2", "extra 3": "extra3", "extra 4": "extra4",
 	"extra1": "extra1", "extra2": "extra2", "extra3": "extra3", "extra4": "extra4",
@@ -339,6 +339,8 @@ func loggingReportValue(l LogEntry, field, credit string, extraLabels map[string
 		return l.VeriSigner, true
 	case "qsl_description":
 		return l.QSLDescription, true
+	case "qsl_req_type":
+		return l.QSLReqType, true
 	case "followup":
 		return l.Followup, true
 	case "qsl_sent":
@@ -377,10 +379,8 @@ func loggingReportValue(l LogEntry, field, credit string, extraLabels map[string
 		return strconv.Itoa(l.Report5), true
 	case "report6":
 		return strconv.Itoa(l.Report6), true
-	case "qsl_paper":
-		return strconv.Itoa(boolInt(strings.TrimSpace(l.DateRcvd) != "")), true
-	case "qsl_email":
-		return strconv.Itoa(l.QSLEmail), true
+	case "qsl_response_type":
+		return l.QSLResponseType, true
 	}
 	return "", false
 }

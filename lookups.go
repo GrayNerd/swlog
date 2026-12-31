@@ -49,6 +49,7 @@ type StationRecord struct {
 	StationTime      bool   `json:"stationTime"`
 	StationReligious bool   `json:"stationReligious"`
 	Utility          bool   `json:"utility"`
+	Pirate           bool   `json:"pirate"`
 	EntryCount       int    `json:"entryCount"`
 }
 
@@ -139,7 +140,7 @@ func (s *LogService) GetLookups() (LookupData, error) {
 
 	rows, err = s.db.Query(`SELECT st.id, st.name,
 		COALESCE(st.country_id, 0), COALESCE(co.name, ''),
-		st.station_time, st.station_religious, st.utility,
+		st.station_time, st.station_religious, st.utility, st.pirate,
 		(SELECT COUNT(*) FROM loggings le WHERE le.station_id = st.id)
 		FROM stations st
 		LEFT JOIN countries co ON co.id = st.country_id
@@ -149,15 +150,16 @@ func (s *LogService) GetLookups() (LookupData, error) {
 	}
 	for rows.Next() {
 		var st StationRecord
-		var stTime, stRel, stUtility int
+		var stTime, stRel, stUtility, stPirate int
 		if err := rows.Scan(&st.ID, &st.Name, &st.CountryID, &st.Country,
-			&stTime, &stRel, &stUtility, &st.EntryCount); err != nil {
+			&stTime, &stRel, &stUtility, &stPirate, &st.EntryCount); err != nil {
 			rows.Close()
 			return out, fmt.Errorf("read station: %w", err)
 		}
 		st.StationTime = stTime != 0
 		st.StationReligious = stRel != 0
 		st.Utility = stUtility != 0
+		st.Pirate = stPirate != 0
 		out.Stations = append(out.Stations, st)
 	}
 	rows.Close()
@@ -220,9 +222,9 @@ func (s *LogService) SaveStation(rec StationRecord) (StationRecord, error) {
 		rec.CountryID = 0
 	}
 	if rec.ID == 0 {
-		res, err := s.db.Exec(`INSERT INTO stations(name, country_id, station_time, station_religious, utility)
-			VALUES(?, ?, ?, ?, ?)`, rec.Name, nullableID(rec.CountryID),
-			boolInt(rec.StationTime), boolInt(rec.StationReligious), boolInt(rec.Utility))
+		res, err := s.db.Exec(`INSERT INTO stations(name, country_id, station_time, station_religious, utility, pirate)
+			VALUES(?, ?, ?, ?, ?, ?)`, rec.Name, nullableID(rec.CountryID),
+			boolInt(rec.StationTime), boolInt(rec.StationReligious), boolInt(rec.Utility), boolInt(rec.Pirate))
 		if err != nil {
 			return StationRecord{}, fmt.Errorf("add station: %w", err)
 		}
@@ -233,9 +235,9 @@ func (s *LogService) SaveStation(rec StationRecord) (StationRecord, error) {
 		rec.ID = id
 	} else {
 		res, err := s.db.Exec(`UPDATE stations SET name = ?, country_id = ?,
-			station_time = ?, station_religious = ?, utility = ? WHERE id = ?`,
+			station_time = ?, station_religious = ?, utility = ?, pirate = ? WHERE id = ?`,
 			rec.Name, nullableID(rec.CountryID),
-			boolInt(rec.StationTime), boolInt(rec.StationReligious), boolInt(rec.Utility), rec.ID)
+			boolInt(rec.StationTime), boolInt(rec.StationReligious), boolInt(rec.Utility), boolInt(rec.Pirate), rec.ID)
 		if err != nil {
 			return StationRecord{}, fmt.Errorf("save station: %w", err)
 		}
@@ -248,13 +250,13 @@ func (s *LogService) SaveStation(rec StationRecord) (StationRecord, error) {
 
 func (s *LogService) getStationRecord(id int64) (StationRecord, error) {
 	var st StationRecord
-	var stTime, stRel, stUtility int
+	var stTime, stRel, stUtility, stPirate int
 	err := s.db.QueryRow(`SELECT st.id, st.name, COALESCE(st.country_id, 0), COALESCE(co.name, ''),
-		st.station_time, st.station_religious, st.utility,
+		st.station_time, st.station_religious, st.utility, st.pirate,
 		(SELECT COUNT(*) FROM loggings le WHERE le.station_id = st.id)
 		FROM stations st LEFT JOIN countries co ON co.id = st.country_id
 		WHERE st.id = ?`, id).Scan(&st.ID, &st.Name, &st.CountryID, &st.Country,
-		&stTime, &stRel, &stUtility, &st.EntryCount)
+		&stTime, &stRel, &stUtility, &stPirate, &st.EntryCount)
 	if errors.Is(err, sql.ErrNoRows) {
 		return st, fmt.Errorf("station %d was not found", id)
 	}
@@ -264,6 +266,7 @@ func (s *LogService) getStationRecord(id int64) (StationRecord, error) {
 	st.StationTime = stTime != 0
 	st.StationReligious = stRel != 0
 	st.Utility = stUtility != 0
+	st.Pirate = stPirate != 0
 	return st, nil
 }
 

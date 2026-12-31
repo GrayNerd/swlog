@@ -458,3 +458,90 @@ func TestParseCLI(t *testing.T) {
 		t.Fatalf("unexpected parse: %+v", o)
 	}
 }
+
+func TestQSLAttachmentsDraftSaveAndDelete(t *testing.T) {
+	svc, _ := newTestService(t)
+	if err := svc.ResetQSLAttachmentDraft(); err != nil {
+		t.Fatalf("ResetQSLAttachmentDraft: %v", err)
+	}
+	addPending := func(name string, data []byte) {
+		svc.attachMu.Lock()
+		tempID := svc.nextAttachTempID
+		svc.nextAttachTempID--
+		svc.attachAdds = append(svc.attachAdds, pendingQSLAttachment{TempID: tempID, Name: name, Data: data})
+		svc.attachMu.Unlock()
+	}
+	addPending("first.png", append([]byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}, []byte("one")...))
+	saved, err := svc.SaveEntry(LogEntry{
+		Date: "2026-12-30", TimeUTC: "12:00", Frequency: 6070,
+		Station: "Attachment Test Station", Mode: "AM",
+	})
+	if err != nil {
+		t.Fatalf("SaveEntry with attachment: %v", err)
+	}
+	list, err := svc.ListQSLAttachments(saved.ID)
+	if err != nil || len(list) != 1 || list[0].Name != "first.png" || saved.HasQSLAttach == 0 {
+		t.Fatalf("first attachment was not saved: list=%+v entry=%+v err=%v", list, saved, err)
+	}
+
+	addPending("second.txt", []byte("second attachment"))
+	addPending("third.bin", []byte{0x01, 0x02, 0x03})
+	saved, err = svc.SaveEntry(saved)
+	if err != nil {
+		t.Fatalf("SaveEntry with two more attachments: %v", err)
+	}
+	list, err = svc.ListQSLAttachments(saved.ID)
+	if err != nil || len(list) != 3 {
+		t.Fatalf("expected 3 attachments, got %+v err=%v", list, err)
+	}
+
+	list, err = svc.DeleteQSLAttach(saved.ID, list[0].ID)
+	if err != nil || len(list) != 2 {
+		t.Fatalf("staged delete should leave 2 attachments: %+v err=%v", list, err)
+	}
+	saved, err = svc.SaveEntry(saved)
+	if err != nil {
+		t.Fatalf("SaveEntry after attachment delete: %v", err)
+	}
+	list, err = svc.ListQSLAttachments(saved.ID)
+	if err != nil || len(list) != 2 {
+		t.Fatalf("expected 2 attachments after delete, got %+v err=%v", list, err)
+	}
+}
+
+func TestQSLAAudioDraftSavePlaybackDelete(t *testing.T) {
+	svc, _ := newTestService(t)
+	if err := svc.ResetQSLAAudioDraft(); err != nil {
+		t.Fatalf("ResetQSLAAudioDraft: %v", err)
+	}
+	wav := append([]byte("RIFF\x24\x00\x00\x00WAVEfmt "), make([]byte, 24)...)
+	svc.audioMu.Lock()
+	svc.audioPending = wav
+	svc.audioPendingSet = true
+	svc.audioName = "test.wav"
+	svc.audioMu.Unlock()
+	saved, err := svc.SaveEntry(LogEntry{
+		Date: "2026-12-30", TimeUTC: "12:00", Frequency: 6070,
+		Station: "Audio Test Station", Mode: "AM",
+	})
+	if err != nil {
+		t.Fatalf("SaveEntry with audio: %v", err)
+	}
+	if saved.HasAudioAttach == 0 {
+		t.Fatalf("audio attachment was not saved: %+v", saved)
+	}
+	playback, err := svc.GetQSLAAudioPlayback(saved.ID)
+	if err != nil || playback.DataURL == "" || playback.DataURL[:15] != "data:audio/wav;" {
+		t.Fatalf("unexpected audio playback: %+v err=%v", playback, err)
+	}
+	if _, err := svc.DeleteQSLAAudio(saved.ID); err != nil {
+		t.Fatalf("DeleteQSLAAudio: %v", err)
+	}
+	deleted, err := svc.SaveEntry(saved)
+	if err != nil {
+		t.Fatalf("SaveEntry after audio delete: %v", err)
+	}
+	if deleted.HasAudioAttach != 0 {
+		t.Fatalf("audio attachment was not deleted: %+v", deleted)
+	}
+}

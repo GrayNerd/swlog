@@ -103,7 +103,7 @@
     onblur={onBlur}
     onkeydown={handleKey}
   />
-  <button type="button" class="calendar-toggle" aria-label={ariaLabel} title="Choose date" {disabled} onclick={toggle}>▾</button>
+  <button type="button" class="calendar-toggle" aria-label={ariaLabel} title="Choose date" {disabled} onclick={toggle}></button>
   {#if open}
     <div class="date-calendar" role="dialog" tabindex="-1" onmousedown={(e) => e.preventDefault()}>
       <div class="calendar-header">
@@ -135,10 +135,11 @@
   .date-wrap input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--focus-ring); }
   .calendar-toggle {
     position: absolute; right: 1px; top: 1px; bottom: 1px; width: 19px; padding: 0;
-    border: none; background: transparent; color: var(--accent); font-size: 0.8rem; line-height: 1;
+    border: none; background-color: transparent; background-image: var(--select-arrow);
+    background-repeat: no-repeat; background-position: center;
     cursor: pointer; border-radius: 3px;
   }
-  .calendar-toggle:hover:not(:disabled) { background: var(--bg-hover); }
+  .calendar-toggle:hover:not(:disabled) { background-color: var(--bg-hover); }
   .date-calendar {
     position: absolute; top: calc(100% + 4px); right: 0; width: 196px; padding: 6px; z-index: 160;
     background: var(--bg-panel); color: var(--fg); border: 1px solid var(--border-strong);

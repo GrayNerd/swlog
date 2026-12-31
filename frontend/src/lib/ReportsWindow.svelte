@@ -417,9 +417,7 @@
             title="Choose date"
             onclick={toggleCalendar}
             disabled={loading || printing || selectedOrg < 1}
-          >
-            ▾
-          </button>
+          ></button>
           {#if calendarOpen}
             {@render calendarPopover()}
           {/if}
@@ -636,15 +634,15 @@
     padding: 0;
     border: none;
     border-radius: 3px;
-    background: transparent;
-    color: var(--accent);
+    background-color: transparent;
+    background-image: var(--select-arrow);
+    background-repeat: no-repeat;
+    background-position: center;
     cursor: pointer;
-    font-size: 0.8rem;
-    line-height: 1;
   }
 
   .calendar-toggle:hover:not(:disabled) {
-    background: var(--bg-hover);
+    background-color: var(--bg-hover);
   }
 
   .date-calendar {

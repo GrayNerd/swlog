@@ -8,8 +8,28 @@
   import DateField from "./DateField.svelte";
   import SpecialComboBox from "./SpecialComboBox.svelte";
   import languages from "./languages.json";
+  import modes from "./modes.json";
 
-  const KNOWN_MODES = ["AM", "USB", "LSB", "CW", "FM", "DRM", "RTTY", "ISB"];
+  const REQUEST_TYPES = ["Mail", "eMail", "Forum", "Other"];
+  const RESPONSE_TYPES = ["Paper QSL", "eMail QSL"];
+
+  function readDetailsOpen(key) {
+    try {
+      const value = localStorage.getItem(key);
+      return value === null ? true : value === "true";
+    } catch {
+      return true;
+    }
+  }
+
+  function rememberDetailsOpen(event, key) {
+    const open = event.currentTarget.open;
+    try { localStorage.setItem(key, String(open)); } catch {}
+    if (key === "swlog.qslDetailsOpen") qslDetailsOpen = open;
+    else if (key === "swlog.extraFieldsOpen") extraFieldsOpen = open;
+    else if (key === "swlog.reportingOpen") reportingOpen = open;
+    else shackDetailsOpen = open;
+  }
 
   function blankEntry() {
     return {
@@ -19,10 +39,10 @@
       language: "", notes: "", band: "Unknown", createdAt: "", updatedAt: "",
       receiver: "Kenwood R5000", antenna: "20 m T2FD", listeningFrom: "Truesdale",
       dateSent: "", dateRcvd: "", enclosures: "", veriType: "", postage: "",
-      veriSigner: "", qslDescription: "", followup: "",
+      veriSigner: "", qslDescription: "", qslReqType: "", followup: "",
       extra1: "", extra2: "", extra3: "", extra4: "",
       report1: 0, report2: 0, report3: 0, report4: 0, report5: 0, report6: 0,
-      qslSent: 0, qslRcvd: 0, qslPaper: 0, qslEmail: 0,
+      qslSent: 0, qslRcvd: 0, qslResponseType: "",
       hasQslAttach: 0, hasAudioAttach: 0,
     };
   }
@@ -43,7 +63,60 @@
   let radioFrequency = $state(null);
   let frequencyManual = $state(false);
   let isEdit = $state(false);
+  let qslDetailsOpen = $state(readDetailsOpen("swlog.qslDetailsOpen"));
+  let qslAttachments = $state([]);
+  let qslAttachBusy = $state(false);
+  let qslAudioHas = $state(false);
+  let qslAudioBusy = $state(false);
+  let audioDialogOpen = $state(false);
+  let audioSrc = $state("");
+  let audioPlaying = $state(false);
+  let audioVolume = $state(1);
+  let audioProgress = $state(0);
+  let audioDuration = $state(0);
+  let audioEl;
+  let extraFieldsOpen = $state(readDetailsOpen("swlog.extraFieldsOpen"));
+  let reportingOpen = $state(readDetailsOpen("swlog.reportingOpen"));
+  let shackDetailsOpen = $state(readDetailsOpen("swlog.shackDetailsOpen"));
   let unsubs = [];
+  let formCardEl;
+  let resizeObserver = null;
+  let fitTimer = null;
+  let lastCardHeight = 0;
+  let lastTargetHeight = 0;
+  let fittingWindow = false;
+
+  function formCardHeight() {
+    return formCardEl ? Math.ceil(formCardEl.getBoundingClientRect().height) : 0;
+  }
+
+  async function fitWindowToContent() {
+    const cardHeight = formCardHeight();
+    if (!cardHeight) return;
+    const targetHeight = cardHeight + 20;
+    if (Math.abs(targetHeight - lastTargetHeight) < 1) return;
+    if (fittingWindow) return;
+    fittingWindow = true;
+    try {
+      await Window.SetSize(1024, targetHeight);
+      lastTargetHeight = targetHeight;
+    } catch (err) {
+      console.warn("Could not resize the logging window:", err);
+    } finally {
+      fittingWindow = false;
+    }
+  }
+
+  function scheduleFitHeight() {
+    const cardHeight = formCardHeight();
+    if (!cardHeight || Math.abs(cardHeight - lastCardHeight) < 1) return;
+    lastCardHeight = cardHeight;
+    if (fitTimer) return;
+    fitTimer = setTimeout(() => {
+      fitTimer = null;
+      fitWindowToContent();
+    }, 30);
+  }
 
   // station combobox
   let stationText = $state("");
@@ -99,18 +172,20 @@
   }
 
   const choicesFor = (field) => (lookups.choices || []).filter((c) => String(c.field || "").toLowerCase() === field.toLowerCase()).map((c) => c.choice);
-  const modeChoices = $derived.by(() => {
-    const list = [...KNOWN_MODES];
-    for (const m of choicesFor("Mode")) { const u = String(m).toUpperCase(); if (!list.includes(u)) list.push(u); }
-    if (draft.mode && !list.includes(draft.mode)) list.push(draft.mode);
-    return list;
-  });
+  const modeOptions = $derived(draft.mode && !modes.includes(draft.mode) ? [...modes, draft.mode] : modes);
   const liveBand = $derived(bandForFrequency(Number(draft.frequency)));
   const dateValid = $derived(Boolean(parseDateInput(formatDate(draft.date, $dateFormat), $dateFormat) || /^\d{4}-\d{2}-\d{2}$/.test(draft.date)));
   const timeValid = $derived(/^([01][0-9]|2[0-3]):?[0-5][0-9]$/.test(String(draft.timeUtc || "").trim()));
   const endTimeValid = $derived(!String(draft.endTime || "").trim() || /^([01][0-9]|2[0-3]):?[0-5][0-9]$/.test(String(draft.endTime).trim()));
   const freqValid = $derived(Number.isFinite(Number(draft.frequency)) && Number(draft.frequency) > 0 && Number(draft.frequency) < 100000000);
   const stationValid = $derived(String(draft.station || "").trim().length > 0);
+  const stationType = $derived.by(() => {
+    const record = (lookups.stations || []).find((s) => s.id === Number(draft.stationId));
+    if (record?.pirate) return "Pirate";
+    if (record?.utility) return "Utility";
+    return "Shortwave";
+  });
+  const stationLabel = $derived(String(draft.station || "").trim() ? `Station (${stationType})` : "Station");
   const canSubmit = $derived(dateValid && timeValid && endTimeValid && freqValid && stationValid && !countryInvalid && !saving);
 
   function updateDateTimeFields() {
@@ -137,12 +212,11 @@
       stoppedByUser = true;
       stopClock();
     } else {
-      if (!stoppedByUser) {
-        // edit/clear stopped it automatically, so restarting is allowed
-      }
       autoUpdate = true;
       stoppedByUser = false;
+      frequencyManual = false;
       startClock(true);
+      applyRadioFrequency();
     }
   }
 
@@ -224,6 +298,16 @@
     stationActive = -1;
   }
   function handleStationFocus() { stationFocused = true; stationOpen = true; stationActive = -1; }
+  function handleStationInputMouseDown(e) {
+    if (!stationFocused) return;
+    if (stationOpen) {
+      stationOpen = false;
+      stationActive = -1;
+    } else {
+      stationOpen = true;
+      stationActive = -1;
+    }
+  }
   function handleStationInput(e) {
     stationText = e.currentTarget.value;
     stationOpen = true;
@@ -299,7 +383,7 @@
     const initialCountry = draftCountry && !draftCountry.utility ? draftCountry : null;
     stationDialog = {
       name: "", countryText: draft.country || "", countryId: draft.countryId || 0,
-      utility: false, mapCountryText: initialCountry ? initialCountry.name : "",
+      pirate: false, utility: false, mapCountryText: initialCountry ? initialCountry.name : "",
       mapCountryId: initialCountry ? initialCountry.id : 0,
       stationTime: false, stationReligious: false, error: "", saving: false,
     };
@@ -446,6 +530,7 @@
     const name = String(stationDialog.name || "").trim();
     if (!name) { stationDialog.error = "Enter a name."; return; }
     const rawCountry = String(stationDialog.countryText || "").trim();
+    const pirate = Boolean(stationDialog.pirate);
     let target = null;
     if (stationDialog.utility) {
       target = stationDialogMatch;
@@ -453,11 +538,22 @@
         stationDialog.error = `“${rawCountry}” is not in the country list. Use + to add it as a utility country.`;
         return;
       }
+      if (!target && !pirate) {
+        stationDialog.error = "Choose a country.";
+        return;
+      }
     } else {
       target = stationDialog.mapCountryId
         ? (sortedCountries.find((co) => co.id === Number(stationDialog.mapCountryId)) || null)
         : findMapCountry(stationDialog.mapCountryText);
-      if (!target) {
+      if (!target && rawCountry) {
+        target = findMapCountry(rawCountry);
+        if (!target) {
+          stationDialog.error = `“${rawCountry}” does not match a country. Choose the country it maps to.`;
+          return;
+        }
+      }
+      if (!target && !pirate) {
         stationDialog.error = "Choose the country to map to.";
         return;
       }
@@ -470,7 +566,7 @@
       const saved = await LogService.SaveStation({
         id: 0, name, countryId, country: countryName,
         stationTime: stationDialog.stationTime, stationReligious: stationDialog.stationReligious,
-        utility: stationDialog.utility, entryCount: 0,
+        utility: stationDialog.utility, pirate: stationDialog.pirate, entryCount: 0,
       });
       lookups = await LogService.GetLookups();
       const newStation = (lookups.stations || []).find((s) => s.id === saved.id) || saved;
@@ -486,29 +582,188 @@
     frequencyManual = true;
   }
   function applyRadioFrequency() {
-    if (frequencyManual) return;
+    if (!autoUpdate || frequencyManual) return;
     if (radioConnected && Number(radioFrequency) > 0) {
       draft.frequency = Math.round(Number(radioFrequency) * 1000) / 1000;
     }
   }
 
+  function applyShackDefaults() {
+    draft.receiver = String(settings.equipment?.receiver || "");
+    draft.antenna = String(settings.equipment?.antenna || "");
+    draft.listeningFrom = String(settings.location?.description || "");
+  }
+
+  async function prepareQslAttachment(entryID = 0) {
+    qslAttachments = [];
+    try {
+      await LogService.ResetQSLAttachmentDraft();
+      const list = await LogService.ListQSLAttachments(Number(entryID) || 0);
+      qslAttachments = list || [];
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async function chooseQslAttachment() {
+    if (qslAttachBusy) return;
+    qslAttachBusy = true;
+    error = "";
+    try {
+      const list = await LogService.ChooseQSLAttachFile(Number(draft.id) || 0);
+      if (list) qslAttachments = list;
+    } catch (err) {
+      error = (err && err.message) || String(err);
+    } finally {
+      qslAttachBusy = false;
+    }
+  }
+
+  async function viewQslAttachment(attachment) {
+    error = "";
+    try {
+      await LogService.ViewQSLAttach(Number(attachment.id) || 0);
+    } catch (err) {
+      error = (err && err.message) || String(err);
+    }
+  }
+
+  async function deleteQslAttachment(attachment) {
+    error = "";
+    try {
+      const list = await LogService.DeleteQSLAttach(Number(draft.id) || 0, Number(attachment.id) || 0);
+      qslAttachments = list || [];
+    } catch (err) {
+      error = (err && err.message) || String(err);
+    }
+  }
+
+  async function prepareQslAudio(entryID = 0) {
+    qslAudioHas = false;
+    try {
+      await LogService.ResetQSLAAudioDraft();
+      const info = await LogService.GetQSLAAudioInfo(Number(entryID) || 0);
+      qslAudioHas = Boolean(info?.hasAudio);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async function chooseQslAudio() {
+    if (qslAudioBusy) return;
+    qslAudioBusy = true;
+    error = "";
+    try {
+      const info = await LogService.ChooseQSLAAudioFile();
+      if (info?.chosen) qslAudioHas = Boolean(info.hasAudio);
+    } catch (err) {
+      error = (err && err.message) || String(err);
+    } finally {
+      qslAudioBusy = false;
+    }
+  }
+
+  async function deleteQslAudio() {
+    error = "";
+    try {
+      const info = await LogService.DeleteQSLAAudio(Number(draft.id) || 0);
+      qslAudioHas = Boolean(info?.hasAudio);
+      if (audioDialogOpen) closeAudioDialog();
+    } catch (err) {
+      error = (err && err.message) || String(err);
+    }
+  }
+
+  async function openAudioPlayer() {
+    if (!qslAudioHas) return;
+    error = "";
+    try {
+      const playback = await LogService.GetQSLAAudioPlayback(Number(draft.id) || 0);
+      audioSrc = String(playback?.dataUrl || "");
+      if (!audioSrc) throw new Error("there is no audio clip to play");
+      audioPlaying = false;
+      audioDialogOpen = true;
+      await tick();
+      if (audioEl) audioEl.volume = Number(audioVolume);
+    } catch (err) {
+      error = (err && err.message) || String(err);
+    }
+  }
+
+  async function toggleAudioPlay() {
+    if (!audioEl) return;
+    try {
+      if (audioEl.paused) await audioEl.play();
+      else audioEl.pause();
+    } catch (err) {
+      error = (err && err.message) || String(err);
+    }
+  }
+
+  function rewindAudio() {
+    if (!audioEl) return;
+    audioEl.currentTime = 0;
+    audioProgress = 0;
+  }
+
+  function changeAudioVolume(event) {
+    audioVolume = Number(event.currentTarget.value);
+    if (audioEl) audioEl.volume = Number(audioVolume);
+  }
+
+  function onAudioMetadata(event) {
+    audioDuration = Number(event.currentTarget.duration) || 0;
+    event.currentTarget.volume = Number(audioVolume);
+  }
+
+  function onAudioTimeUpdate(event) {
+    const current = Number(event.currentTarget.currentTime) || 0;
+    const duration = Number(event.currentTarget.duration) || 0;
+    audioDuration = duration;
+    audioProgress = duration > 0 ? Math.min(100, Math.max(0, (current / duration) * 100)) : 0;
+  }
+
+  function seekAudio(event) {
+    const value = Number(event.currentTarget.value);
+    audioProgress = value;
+    if (audioEl && audioDuration > 0) {
+      audioEl.currentTime = (value / 100) * audioDuration;
+    }
+  }
+
+  function closeAudioDialog() {
+    if (audioEl) {
+      try {
+        audioEl.pause();
+        audioEl.currentTime = 0;
+        audioEl.removeAttribute("src");
+        audioEl.load();
+      } catch (err) {}
+    }
+    audioDialogOpen = false;
+    audioSrc = "";
+    audioPlaying = false;
+    audioProgress = 0;
+    audioDuration = 0;
+  }
+
   function resetForm() {
-    const stopped = stoppedByUser;
-    const prevDate = draft.date, prevTime = draft.timeUtc;
     draft = blankEntry();
-    draft.receiver = settings.equipment?.receiver || "Kenwood R5000";
-    draft.antenna = settings.equipment?.antenna || "20 m T2FD";
-    draft.listeningFrom = settings.location?.description || "Truesdale";
+    applyShackDefaults();
     stationText = ""; countryText = ""; stationOpen = false; countryOpen = false;
     error = "";
     frequencyManual = false;
     isEdit = false;
-    if (!stopped) {
-      autoUpdate = true;
-      startClock(true);
-    } else {
-      draft.date = prevDate; draft.timeUtc = prevTime;
-    }
+    qslAttachments = [];
+    qslAttachBusy = false;
+    qslAudioHas = false;
+    qslAudioBusy = false;
+    closeAudioDialog();
+    LogService.ResetQSLAttachmentDraft().catch(() => {});
+    LogService.ResetQSLAAudioDraft().catch(() => {});
+    autoUpdate = true;
+    stoppedByUser = false;
+    startClock(true);
     applyRadioFrequency();
   }
 
@@ -524,8 +779,6 @@
         endTime: String(draft.endTime || "").replace(":", ""),
         frequency: Number(draft.frequency),
         band: liveBand,
-        qslPaper: draft.dateRcvd ? 1 : 0,
-        qslEmail: draft.qslEmail ? 1 : 0,
         report1: draft.report1 ? 1 : 0, report2: draft.report2 ? 1 : 0, report3: draft.report3 ? 1 : 0,
         report4: draft.report4 ? 1 : 0, report5: draft.report5 ? 1 : 0, report6: draft.report6 ? 1 : 0,
       };
@@ -541,6 +794,7 @@
   function closeWindow() { Window.Close(); }
   function onKey(e) {
     if (e.key === "Escape") {
+      if (audioDialogOpen) { closeAudioDialog(); return; }
       if (countryDialog) { countryDialog = null; return; }
       if (stationDialog) { stationDialog = null; return; }
       if (countryOpen) { countryOpen = false; return; }
@@ -550,11 +804,32 @@
   }
 
   onMount(async () => {
+    if (formCardEl && typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(scheduleFitHeight);
+      resizeObserver.observe(formCardEl);
+    }
     loadMapCountries();
     unsubs.push(Events.On("themeChanged", (e) => applyTheme(e.data)));
     unsubs.push(Events.On("dateFormatChanged", (e) => setDateFormat(e.data)));
     unsubs.push(Events.On("frequencyUpdate", (e) => { radioFrequency = e.data; applyRadioFrequency(); }));
     unsubs.push(Events.On("connectionStatus", (e) => { radioConnected = Boolean(e.data); applyRadioFrequency(); }));
+    unsubs.push(Events.On("customFieldsChanged", (e) => {
+      const data = e?.data || {};
+      settings = {
+        ...settings,
+        extra1: String(data.extra1 || ""),
+        extra2: String(data.extra2 || ""),
+        extra3: String(data.extra3 || ""),
+        extra4: String(data.extra4 || ""),
+        report1: String(data.report1 || ""),
+        report2: String(data.report2 || ""),
+        report3: String(data.report3 || ""),
+        report4: String(data.report4 || ""),
+        report5: String(data.report5 || ""),
+        report6: String(data.report6 || ""),
+        showQslInfo: Boolean(data.showQslInfo),
+      };
+    }));
     unsubs.push(Events.On("editLogging", async () => { const pending = await LogService.TakePendingEdit(); if (pending) loadEntry(pending); }));
     try {
       const s = await LogService.GetSettings();
@@ -573,6 +848,9 @@
       if (pending) {
         loadEntry(pending);
       } else {
+        applyShackDefaults();
+        prepareQslAttachment(0);
+        prepareQslAudio(0);
         startClock(true);
         applyRadioFrequency();
       }
@@ -588,8 +866,9 @@
     draft.timeUtc = compactTime(entry.timeUtc);
     draft.endTime = compactTime(entry.endTime);
     draft.frequency = Number(entry.frequency) || 0;
-    draft.qslPaper = String(entry.dateRcvd || "").trim() !== "" ? 1 : 0;
-    draft.qslEmail = Number(entry.qslEmail) > 0 ? 1 : 0;
+    draft.qslResponseType = String(entry.qslResponseType || "");
+    prepareQslAttachment(entry.id);
+    prepareQslAudio(entry.id);
     for (const key of ["report1","report2","report3","report4","report5","report6"]) draft[key] = Number(entry[key]) > 0 ? 1 : 0;
     stationText = draft.station || "";
     countryText = draft.country || "";
@@ -600,6 +879,8 @@
   }
 
   onDestroy(() => {
+    if (resizeObserver) { resizeObserver.disconnect(); resizeObserver = null; }
+    if (fitTimer) { clearTimeout(fitTimer); fitTimer = null; }
     stopClock();
     for (const u of unsubs) { try { u && u(); } catch (err) {} }
   });
@@ -612,7 +893,7 @@
     <button type="button" class="error-banner" onclick={() => (error = "")}>{error} <span>×</span></button>
   {/if}
 
-  <div class="form-card">
+  <div class="form-card" bind:this={formCardEl}>
     <div class="form-row compact-line">
       <div class="clock-container">
         <button type="button" class="clock-button" class:stopped={!autoUpdate}
@@ -667,18 +948,37 @@
         <label for="log-freq">Freq (kHz)</label>
         <input id="log-freq" type="number" min="0" step="0.001" placeholder="e.g. 6070"
           value={draft.frequency || ""}
-          oninput={(e) => { frequencyManual = true; draft.frequency = Number(e.currentTarget.value); }}
+          oninput={(e) => { frequencyManual = true; markEdited(); draft.frequency = Number(e.currentTarget.value); }}
           onwheel={(e) => e.currentTarget.blur()} />
       </div>
 
+      <div class="input-group compact mode-group">
+        <label for="log-mode">Mode</label>
+        <SpecialComboBox
+          id="log-mode"
+          bind:value={draft.mode}
+          items={modeOptions}
+          getLabel={(name) => name}
+          getKey={(name) => name}
+          getFilterText={(name) => name}
+          placeholder="Type or choose a mode..."
+          ariaLabel="Mode"
+          maxlength="16"
+          emptyText="No matching modes"
+        />
+      </div>
+    </div>
+
+    <div class="form-row station-row">
       <div class="input-group compact station-group">
-        <label for="log-station">Station <span class="req">*</span></label>
+        <label for="log-station">{stationLabel}</label>
         <div class="combobox-row">
           <div class="combobox station-combo">
             <span class="field-icon" aria-hidden="true">📡</span>
             <input id="log-station" type="text" role="combobox" aria-autocomplete="list" aria-expanded={stationOpen}
               autocomplete="off" spellcheck="false" placeholder="Type to search..." maxlength="40"
               value={stationText}
+              onmousedown={handleStationInputMouseDown}
               onfocus={handleStationFocus}
               oninput={handleStationInput}
               onblur={handleStationBlur}
@@ -710,11 +1010,27 @@
           aria-readonly="true" autocomplete="off" value={countryText} />
       </div>
 
-      <div class="input-group compact mode-group">
-        <label for="log-mode">Mode</label>
-        <select id="log-mode" bind:value={draft.mode}>
-          {#each modeChoices as m (m)}<option value={m}>{m}</option>{/each}
-        </select>
+    </div>
+
+    <div class="form-row language-signal-row">
+      <div class="input-group compact language-group">
+        <label for="log-language">Language</label>
+        <SpecialComboBox
+          id="log-language"
+          bind:value={draft.language}
+          items={languages}
+          getLabel={(name) => name}
+          getKey={(name) => name}
+          getFilterText={(name) => name}
+          placeholder="Type or choose a language..."
+          ariaLabel="Language"
+          maxlength="80"
+          emptyText="No matching languages"
+        />
+      </div>
+      <div class="input-group compact signal-group">
+        <label for="log-signal">Signal</label>
+        <input id="log-signal" type="text" maxlength="60" placeholder="e.g. 45444 or Good" bind:value={draft.signal} />
       </div>
     </div>
 
@@ -723,99 +1039,141 @@
         <label for="log-notes">Notes</label>
         <textarea id="log-notes" rows="3" maxlength="511" placeholder="What you heard, programme details, interference…"
           bind:value={draft.notes}></textarea>
-        <span class="char-count">{draft.notes.length}/511</span>
-      </div>
-
-      <div class="side-fields">
-        <div class="side-row single">
-          <div class="input-group compact signal-group">
-            <label for="log-signal">Signal</label>
-            <input id="log-signal" type="text" maxlength="60" placeholder="e.g. 45444 or Good" bind:value={draft.signal} />
-          </div>
-        </div>
-        <div class="input-group compact">
-          <label for="log-language">Language</label>
-          <SpecialComboBox
-            id="log-language"
-            bind:value={draft.language}
-            items={languages}
-            getLabel={(name) => name}
-            getKey={(name) => name}
-            getFilterText={(name) => name}
-            placeholder="Type or choose a language..."
-            ariaLabel="Language"
-            maxlength="80"
-            emptyText="No matching languages"
-          />
-        </div>
-        <div class="band-note">
-          {#if Number(draft.frequency) > 0}{liveBand} · {formatShortFrequency(Number(draft.frequency))} kHz{:else}Enter a frequency to see its band{/if}
-        </div>
       </div>
     </div>
 
-    {#if settings.extra1 || settings.extra2 || settings.extra3 || settings.extra4}
-      <div class="divider"></div>
-      <div class="extra-grid">
-        {#if settings.extra1}<div class="input-group compact"><label for="extra1">{settings.extra1}</label><input id="extra1" maxlength="60" bind:value={draft.extra1} /></div>{/if}
-        {#if settings.extra2}<div class="input-group compact"><label for="extra2">{settings.extra2}</label><input id="extra2" maxlength="60" bind:value={draft.extra2} /></div>{/if}
-        {#if settings.extra3}<div class="input-group compact"><label for="extra3">{settings.extra3}</label><input id="extra3" maxlength="60" bind:value={draft.extra3} /></div>{/if}
-        {#if settings.extra4}<div class="input-group compact"><label for="extra4">{settings.extra4}</label><input id="extra4" maxlength="60" bind:value={draft.extra4} /></div>{/if}
+    <details class="technical-box" open={qslDetailsOpen} ontoggle={(e) => rememberDetailsOpen(e, "swlog.qslDetailsOpen")}>
+      <summary>QSL Details</summary>
+      <div class="qsl-details">
+        <div class="qsl-line qsl-sent-line">
+          <label class="check-line"><input type="checkbox" checked={Boolean(draft.qslSent)} onchange={(e) => { draft.qslSent = e.currentTarget.checked ? 1 : 0; }} /><span>QSL Sent</span></label>
+          {#if draft.qslSent}
+            <div class="input-group compact">
+              <label for="qsl-req-type">Request Type</label>
+              <SpecialComboBox
+                id="qsl-req-type"
+                bind:value={draft.qslReqType}
+                items={REQUEST_TYPES}
+                getLabel={(name) => name}
+                getKey={(name) => name}
+                getFilterText={(name) => name}
+                placeholder="Type or choose..."
+                ariaLabel="QSL request type"
+                maxlength="20"
+                emptyText="No matching request types"
+              />
+            </div>
+            <div class="input-group compact"><label for="qsl-date-sent">Date Sent</label><div class="date-field"><DateField id="qsl-date-sent" value={draft.dateSent} onChange={(iso) => (draft.dateSent = iso)} ariaLabel="Choose QSL sent date" /></div></div>
+            {#if String(draft.qslReqType || "").trim().toLowerCase() === "mail"}
+              <div class="input-group compact"><label for="log-postage">Postage</label><input id="log-postage" maxlength="15" bind:value={draft.postage} list="choices-postage" /></div>
+              <div class="input-group compact"><label for="log-enclosures">Enclosures</label><input id="log-enclosures" maxlength="60" bind:value={draft.enclosures} /></div>
+            {/if}
+          {/if}
+        </div>
+        <div class="qsl-line qsl-audio-followup-line">
+          <div class="qsl-attach-group qsl-audio-group">
+            <span class="qsl-attach-label">Audio</span>
+            {#if qslAudioHas}
+              <div class="qsl-audio-actions">
+                <button type="button" class="qsl-attach-button" onclick={openAudioPlayer}>Play</button>
+                <button type="button" class="qsl-attach-button" onclick={deleteQslAudio}>Delete</button>
+              </div>
+            {:else}
+              <button type="button" class="qsl-attach-button" onclick={chooseQslAudio} disabled={qslAudioBusy}>Attach</button>
+            {/if}
+          </div>
+          {#if draft.qslSent}
+            <div class="input-group compact qsl-followup-field">
+              <label for="log-followup">Follow-up</label>
+              <input id="log-followup" maxlength="20" bind:value={draft.followup} />
+            </div>
+          {/if}
+        </div>
+        {#if draft.qslSent}
+          <div class="qsl-line qsl-rcvd-line">
+            <label class="check-line"><input type="checkbox" checked={Boolean(draft.qslRcvd)} onchange={(e) => { draft.qslRcvd = e.currentTarget.checked ? 1 : 0; }} /><span>QSL Rcvd</span></label>
+            {#if draft.qslRcvd}
+              <div class="input-group compact">
+                <label for="qsl-response-type">Response Type</label>
+                <SpecialComboBox
+                  id="qsl-response-type"
+                  bind:value={draft.qslResponseType}
+                  items={RESPONSE_TYPES}
+                  getLabel={(name) => name}
+                  getKey={(name) => name}
+                  getFilterText={(name) => name}
+                  placeholder="Type or choose..."
+                  ariaLabel="QSL response type"
+                  maxlength="20"
+                  emptyText="No matching response types"
+                />
+              </div>
+              <div class="input-group compact"><label for="qsl-date-rcvd">Date Received</label><div class="date-field"><DateField id="qsl-date-rcvd" value={draft.dateRcvd} onChange={(iso) => (draft.dateRcvd = iso)} ariaLabel="Choose QSL received date" /></div></div>
+              <div class="input-group compact"><label for="log-veritype">Verification Type</label><input id="log-veritype" maxlength="15" bind:value={draft.veriType} list="choices-veritype" /></div>
+              <div class="input-group compact"><label for="log-verisigner">Veri Signer</label><input id="log-verisigner" maxlength="20" bind:value={draft.veriSigner} /></div>
+              <div class="qsl-attach-actions">
+                <div class="qsl-attach-group">
+                  <span class="qsl-attach-label">Images</span>
+                  {#if qslAttachments.length === 0}
+                    <button type="button" class="qsl-attach-button" onclick={chooseQslAttachment} disabled={qslAttachBusy}>Attach</button>
+                  {/if}
+                </div>
+              </div>
+            {/if}
+          </div>
+          {#if qslAttachments.length > 0}
+            <div class="qsl-line qsl-attachments-line">
+              <div class="qsl-attachment-list">
+                {#each qslAttachments as attachment (attachment.id)}
+                  <span class="qsl-attachment-item">
+                    <span class="qsl-attachment-name" title={attachment.name || "Attachment"}>{attachment.name || "Attachment"}</span>
+                    <button type="button" class="qsl-attach-button" onclick={() => viewQslAttachment(attachment)}>View</button>
+                    <button type="button" class="qsl-attach-button" onclick={() => deleteQslAttachment(attachment)}>Delete</button>
+                  </span>
+                {/each}
+                <button type="button" class="qsl-attach-button" onclick={chooseQslAttachment} disabled={qslAttachBusy}>Attach</button>
+              </div>
+            </div>
+          {/if}
+          <div class="qsl-line qsl-info-line">
+            <div class="input-group compact"><label for="qsl-description">QSL Info</label><input id="qsl-description" maxlength="500" bind:value={draft.qslDescription} /></div>
+          </div>
+        {/if}
       </div>
+    </details>
+
+    {#if settings.extra1 || settings.extra2 || settings.extra3 || settings.extra4}
+      <details class="technical-box" open={extraFieldsOpen} ontoggle={(e) => rememberDetailsOpen(e, "swlog.extraFieldsOpen")}>
+        <summary>Extra Fields</summary>
+        <div class="extra-fields-grid">
+          {#if settings.extra1}<div class="input-group compact"><label for="extra1">{settings.extra1}</label><input id="extra1" maxlength="60" bind:value={draft.extra1} /></div>{/if}
+          {#if settings.extra2}<div class="input-group compact"><label for="extra2">{settings.extra2}</label><input id="extra2" maxlength="60" bind:value={draft.extra2} /></div>{/if}
+          {#if settings.extra3}<div class="input-group compact"><label for="extra3">{settings.extra3}</label><input id="extra3" maxlength="60" bind:value={draft.extra3} /></div>{/if}
+          {#if settings.extra4}<div class="input-group compact"><label for="extra4">{settings.extra4}</label><input id="extra4" maxlength="60" bind:value={draft.extra4} /></div>{/if}
+        </div>
+      </details>
     {/if}
 
     {#if settings.report1 || settings.report2 || settings.report3 || settings.report4 || settings.report5 || settings.report6}
-      <div class="divider"></div>
-      <fieldset class="report-box">
-        <legend>Reports</legend>
-        <div class="report-columns">
-          <div>
-            {#if settings.report1}<label><input type="checkbox" bind:checked={draft.report1} /><span>{settings.report1}</span></label>{/if}
-            {#if settings.report2}<label><input type="checkbox" bind:checked={draft.report2} /><span>{settings.report2}</span></label>{/if}
-            {#if settings.report3}<label><input type="checkbox" bind:checked={draft.report3} /><span>{settings.report3}</span></label>{/if}
-          </div>
-          <div>
-            {#if settings.report4}<label><input type="checkbox" bind:checked={draft.report4} /><span>{settings.report4}</span></label>{/if}
-            {#if settings.report5}<label><input type="checkbox" bind:checked={draft.report5} /><span>{settings.report5}</span></label>{/if}
-            {#if settings.report6}<label><input type="checkbox" bind:checked={draft.report6} /><span>{settings.report6}</span></label>{/if}
-          </div>
+      <details class="technical-box" open={reportingOpen} ontoggle={(e) => rememberDetailsOpen(e, "swlog.reportingOpen")}>
+        <summary>Reporting</summary>
+        <div class="report-fields-grid">
+          {#if settings.report1}<label class="check-line"><input type="checkbox" bind:checked={draft.report1} /><span>{settings.report1}</span></label>{/if}
+          {#if settings.report2}<label class="check-line"><input type="checkbox" bind:checked={draft.report2} /><span>{settings.report2}</span></label>{/if}
+          {#if settings.report3}<label class="check-line"><input type="checkbox" bind:checked={draft.report3} /><span>{settings.report3}</span></label>{/if}
+          {#if settings.report4}<label class="check-line"><input type="checkbox" bind:checked={draft.report4} /><span>{settings.report4}</span></label>{/if}
+          {#if settings.report5}<label class="check-line"><input type="checkbox" bind:checked={draft.report5} /><span>{settings.report5}</span></label>{/if}
+          {#if settings.report6}<label class="check-line"><input type="checkbox" bind:checked={draft.report6} /><span>{settings.report6}</span></label>{/if}
         </div>
-      </fieldset>
+      </details>
     {/if}
 
-    {#if settings.showQslInfo}
-      <div class="divider"></div>
-      <fieldset class="qsl-box">
-        <legend>QSL</legend>
-        <div class="qsl-grid">
-          <div class="input-group compact"><label for="qsl-description">QSL Info</label><input id="qsl-description" maxlength="500" bind:value={draft.qslDescription} /></div>
-          <label class="check-line"><input type="checkbox" checked={Boolean(draft.dateRcvd)} onchange={(e) => {
-            const checked = e.currentTarget.checked;
-            if (checked) {
-              if (!draft.dateRcvd) draft.dateRcvd = todayUTC();
-            } else {
-              draft.dateRcvd = "";
-            }
-            draft.qslPaper = checked ? 1 : 0;
-          }} /><span>Paper QSL</span></label>
-          <label class="check-line"><input type="checkbox" bind:checked={draft.qslEmail} /><span>Electronic QSL</span></label>
-          <div class="input-group compact"><label for="qsl-date-sent">Date Sent</label><div class="date-field"><DateField id="qsl-date-sent" value={draft.dateSent} onChange={(iso) => (draft.dateSent = iso)} ariaLabel="Choose QSL sent date" /></div></div>
-          <div class="input-group compact"><label for="qsl-date-rcvd">Date Received</label><div class="date-field"><DateField id="qsl-date-rcvd" value={draft.dateRcvd} onChange={(iso) => { draft.dateRcvd = iso; draft.qslPaper = iso ? 1 : 0; }} ariaLabel="Choose QSL received date" /></div></div>
-        </div>
-      </fieldset>
-    {/if}
-
-    <details class="technical-box">
-      <summary>Technical &amp; verification details</summary>
+    <details class="technical-box" open={shackDetailsOpen} ontoggle={(e) => rememberDetailsOpen(e, "swlog.shackDetailsOpen")}>
+      <summary>Shack Details</summary>
       <div class="technical-grid">
         <div class="input-group compact"><label for="log-receiver">Receiver</label><input id="log-receiver" maxlength="15" bind:value={draft.receiver} list="choices-receiver" /></div>
         <div class="input-group compact"><label for="log-antenna">Antenna</label><input id="log-antenna" maxlength="15" bind:value={draft.antenna} list="choices-antenna" /></div>
         <div class="input-group compact"><label for="log-heardfrom">Heard From</label><input id="log-heardfrom" maxlength="15" bind:value={draft.listeningFrom} list="choices-location" /></div>
-        <div class="input-group compact"><label for="log-postage">Postage</label><input id="log-postage" maxlength="15" bind:value={draft.postage} list="choices-postage" /></div>
-        <div class="input-group compact"><label for="log-veritype">Verification Type</label><input id="log-veritype" maxlength="15" bind:value={draft.veriType} list="choices-veritype" /></div>
-        <div class="input-group compact"><label for="log-verisigner">Veri Signer</label><input id="log-verisigner" maxlength="20" bind:value={draft.veriSigner} /></div>
-        <div class="input-group compact"><label for="log-enclosures">Enclosures</label><input id="log-enclosures" maxlength="60" bind:value={draft.enclosures} /></div>
-        <div class="input-group compact"><label for="log-followup">Follow-up</label><input id="log-followup" maxlength="20" bind:value={draft.followup} /></div>
       </div>
     </details>
 
@@ -899,6 +1257,7 @@
           {:else if stationDialogMatch}
             <p class="dialog-hint ok">{stationDialogMatch.utility ? "Utility country" : "NASWA country"}: {stationDialogMatch.name}</p>
           {/if}
+          <label class="check-line"><input type="checkbox" bind:checked={stationDialog.pirate} /><span>Pirate Station</span></label>
           <label class="check-line"><input type="checkbox" checked={stationDialog.utility} onchange={(e) => setUtilityStation(e.currentTarget.checked)} /><span>Utility Station</span></label>
           <label class="check-line"><input type="checkbox" bind:checked={stationDialog.stationTime} /><span>Station time broadcast</span></label>
           <label class="check-line"><input type="checkbox" bind:checked={stationDialog.stationReligious} /><span>Religious station</span></label>
@@ -960,13 +1319,61 @@
       </div>
     </div>
   {/if}
+
+  {#if audioDialogOpen}
+    <div class="dialog-backdrop audio-dialog-backdrop">
+      <div class="dialog audio-dialog" role="dialog" aria-modal="true" aria-labelledby="audio-dialog-title">
+        <h2 id="audio-dialog-title">Audio</h2>
+        <audio
+          bind:this={audioEl}
+          src={audioSrc}
+          preload="metadata"
+          onloadedmetadata={onAudioMetadata}
+          ontimeupdate={onAudioTimeUpdate}
+          onplay={() => (audioPlaying = true)}
+          onpause={() => (audioPlaying = false)}
+          onended={() => (audioPlaying = false)}
+        ></audio>
+        <input
+          class="audio-progress"
+          type="range"
+          min="0"
+          max="100"
+          step="0.1"
+          value={audioProgress}
+          oninput={seekAudio}
+          aria-label="Audio progress"
+        />
+        <div class="audio-controls">
+          <button type="button" class="audio-icon-button" onclick={rewindAudio} title="Rewind" aria-label="Rewind">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M11 6v12l-8-6zM21 6v12l-8-6z"/></svg>
+          </button>
+          <button type="button" class="audio-icon-button" onclick={toggleAudioPlay} title={audioPlaying ? "Pause" : "Play"} aria-label={audioPlaying ? "Pause" : "Play"}>
+            {#if audioPlaying}
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+            {:else}
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg>
+            {/if}
+          </button>
+          <span class="audio-volume-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8a5 5 0 0 1 0 8v-2a3 3 0 0 0 0-4z"/></svg>
+          </span>
+          <input id="audio-volume" class="audio-volume" type="range" min="0" max="1" step="0.05" value={audioVolume} oninput={changeAudioVolume} aria-label="Volume" />
+        </div>
+        <div class="dialog-buttons">
+          <button type="button" onclick={closeAudioDialog}>Close</button>
+        </div>
+      </div>
+    </div>
+  {/if}
 </div>
 
 <style>
   .add-logging-window { height: 100%; overflow-y: auto; padding: 10px 14px; box-sizing: border-box; background: var(--bg); color: var(--fg); display: flex; flex-direction: column; gap: 8px; }
   .error-banner { align-self: flex-start; display: inline-flex; gap: 10px; align-items: center; background: var(--danger); color: #fff; border: none; padding: 5px 10px; border-radius: 4px; font-weight: 600; }
-  .form-card { background: var(--bg-alt); border: 2px solid var(--accent); border-radius: 10px; box-shadow: 0 6px 12px rgba(0,0,0,0.3); padding: 8px 8px 0; display: flex; flex-direction: column; gap: 6px; }
-  .form-row.compact-line { display: grid; grid-template-columns: 110px 72px 72px 105px minmax(170px,1.35fr) minmax(150px,1.1fr) 95px; gap: 10px; align-items: end; padding: 4px 6px 4px 42px; position: relative; margin-bottom: 4px; }
+  .form-card { flex: 0 0 auto; background: var(--bg-alt); border: 2px solid var(--accent); border-radius: 10px; box-shadow: 0 6px 12px rgba(0,0,0,0.3); padding: 8px 8px 0; display: flex; flex-direction: column; gap: 6px; }
+  .form-row.compact-line { display: grid; grid-template-columns: 110px 72px 72px 105px 150px; gap: 10px; align-items: end; padding: 4px 6px 4px 42px; position: relative; margin-bottom: 4px; }
+  .form-row.station-row { display: grid; grid-template-columns: 330px 330px; gap: 10px; align-items: end; padding: 0 6px 4px 42px; }
   .clock-container { position: absolute; left: 0; top: 8px; }
   .clock-button { width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 2px solid var(--accent); background: var(--bg-header); color: var(--accent); display: grid; place-items: center; transition: transform 0.15s; }
   .clock-button:hover { transform: scale(1.1); }
@@ -984,35 +1391,45 @@
   .date-group :global(.date-wrap input) { font-size: 0.8rem; }
   .combobox-row { display: flex; gap: 4px; align-items: center; }
   .combobox { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
-  .station-combo input { padding-left: 25px; width: 100%; }
+  .station-combo input { padding-left: 25px; padding-right: 26px; width: 100%; background-image: var(--select-arrow); background-repeat: no-repeat; background-position: right 8px center; }
   .country-readonly { cursor: default; background: var(--bg-panel) !important; color: var(--fg) !important; }
   .field-icon { position: absolute; left: 6px; font-size: 0.8rem; pointer-events: none; opacity: 0.85; }
   .combobox-list { position: absolute; left: 0; right: 0; top: calc(100% + 3px); z-index: 1000; max-height: 220px; overflow-y: auto; margin: 0; padding: 2px 0; list-style: none; background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: 4px; box-shadow: 0 8px 20px rgba(0,0,0,0.45); }
-  .combobox-list li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; font-size: 0.8rem; color: var(--fg); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .combobox-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 8px; font-size: 0.8rem; color: var(--fg); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .combobox-list li.active, .combobox-list li:hover { background: var(--bg-header); }
   .combobox-list li.no-match { font-style: italic; color: var(--fg-dim); cursor: default; }
   .opt-meta { color: var(--fg-dim); font-size: 0.72rem; }
   .plus-button { width: 1.4rem; height: 1.4rem; padding: 0; line-height: 1; font-size: 1rem; font-weight: 700; flex: 0 0 auto; }
   .radio-note { position: absolute; right: 2px; top: 0; font-size: 0.6rem; color: var(--success-fg); opacity: 0.85; pointer-events: none; }
-  .second-row { display: grid; grid-template-columns: minmax(0,1fr) 330px; gap: 12px; padding: 0 6px; }
-  .notes-group .char-count { align-self: flex-end; font-size: 0.7rem; font-weight: 500; color: var(--fg-dim); }
-  .side-fields { display: flex; flex-direction: column; gap: 4px; }
-  .side-row { display: grid; grid-template-columns: 1fr 100px; gap: 8px; }
-  .side-row.single { grid-template-columns: 1fr; }
-  .side-row.two { grid-template-columns: 1fr 1fr; }
-  .band-note { font-size: 0.75rem; color: var(--fg-dim); }
+  .form-row.language-signal-row { display: grid; grid-template-columns: 330px 330px; gap: 10px; align-items: end; padding: 0 6px 4px 42px; }
+  .second-row { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; padding: 0 6px 4px 42px; }
   .divider { height: 1px; background: var(--border-strong); margin: 2px 6px; }
-  .extra-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px 20px; padding: 0 6px 4px; }
-  .report-box, .qsl-box { border: 1px solid var(--accent); border-radius: 4px; background: var(--bg-header); padding: 6px 8px; margin: 0 6px; font-size: 0.8rem; }
-  .report-box legend, .qsl-box legend { font-size: 0.8rem; color: var(--accent); padding: 0 4px; }
-  .report-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; }
-  .report-columns label, .check-line { display: flex; align-items: flex-start; gap: 6px; font-size: 0.8rem; color: var(--accent); line-height: 1.15; cursor: pointer; }
-  .report-columns input, .check-line input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); padding: 0; }
-  .qsl-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px 12px; align-items: end; }
-  .qsl-grid .check-line { height: 1.4rem; align-items: center; }
+  .extra-fields-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px 10px; padding-top: 6px; }
+  .check-line { display: flex; align-items: flex-start; gap: 6px; font-size: 0.8rem; font-weight: 400; color: var(--accent); line-height: 1.5; cursor: pointer; }
+  .check-line input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); padding: 0; }
+  .report-fields-grid { display: grid; grid-template-columns: 330px 330px; gap: 6px 10px; padding-top: 6px; align-items: center; }
+  .report-fields-grid .check-line { height: 1.4rem; align-items: center; }
   .technical-box { margin: 2px 6px 0; border: 1px solid var(--border-strong); border-radius: 4px; padding: 4px 8px; }
   .technical-box summary { font-size: 0.8rem; color: var(--accent); cursor: pointer; }
   .technical-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px 12px; padding-top: 6px; }
+  .qsl-details { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; }
+  .qsl-line { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px 12px; align-items: end; }
+  .qsl-sent-line { grid-template-columns: 110px 135px 125px 100px minmax(0,1fr); }
+  .qsl-rcvd-line { grid-template-columns: 110px 100px 125px 115px 115px auto; }
+  .qsl-attach-actions { display: flex; gap: 10px; align-items: flex-end; align-self: end; }
+  .qsl-attach-group { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+  .qsl-audio-actions { display: flex; gap: 4px; }
+  .qsl-attach-label { font-size: 0.8rem; font-weight: 400; color: var(--accent); line-height: 1.5; white-space: nowrap; }
+  .qsl-attach-button { height: 1.4rem; padding: 0 8px; font-size: 0.8rem; white-space: nowrap; }
+  .qsl-attachments-line { grid-template-columns: minmax(0,1fr); }
+  .qsl-attachment-list { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+  .qsl-attachment-item { display: inline-flex; align-items: center; gap: 4px; min-width: 0; padding: 2px 6px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-header); }
+  .qsl-attachment-name { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; color: var(--fg); }
+  .qsl-audio-followup-line { grid-template-columns: max-content 405px minmax(0,1fr); }
+  .qsl-audio-group { align-self: end; }
+  .qsl-info-line { grid-template-columns: minmax(0,1fr); }
+  .qsl-info-line .input-group { grid-column: 1; }
+  .technical-grid .check-line, .qsl-details .check-line { align-self: end; height: 1.4rem; align-items: center; }
   .button-group { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid var(--border-strong); margin: 6px 4px 0; padding: 6px 0 8px; }
   .right-buttons { display: flex; gap: 8px; }
   .dialog-backdrop { position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,0.55); display: grid; place-items: center; }
@@ -1024,6 +1441,13 @@
   .station-country-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
   .country-add-button { flex: 0 0 auto; }
   .country-dialog-backdrop { z-index: 340; }
+  .audio-dialog { width: 380px; }
+  .audio-progress { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .audio-controls { display: flex; align-items: center; gap: 8px; }
+  .audio-icon-button { width: 2rem; height: 1.7rem; padding: 0; display: grid; place-items: center; color: inherit; }
+  .audio-icon-button svg, .audio-volume-icon svg { display: block; width: 16px; height: 16px; color: currentColor; }
+  .audio-volume-icon { display: inline-flex; align-items: center; color: var(--accent); }
+  .audio-volume { flex: 1; min-width: 80px; accent-color: var(--accent); }
   .dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
   .dialog-error { color: var(--danger); font-size: 0.8rem; margin: 0; }
   .dialog-hint { margin: 0; font-size: 0.75rem; line-height: 1.3; }
@@ -1034,5 +1458,8 @@
   :global(html.theme-light) .form-card, :global(html.theme-light) .form-card label, :global(html.theme-light) .form-card span,
   :global(html.theme-light) .form-card input, :global(html.theme-light) .form-card select, :global(html.theme-light) .form-card textarea { color: #000 !important; }
   :global(html.theme-light) .form-card .input-group > label,
-  :global(html.theme-light) .form-card .report-box legend, :global(html.theme-light) .form-card .qsl-box legend { color: var(--accent) !important; }
+  :global(html.theme-light) .form-card .check-line,
+  :global(html.theme-light) .form-card .check-line span,
+  :global(html.theme-light) .form-card .qsl-attach-label { color: var(--accent) !important; }
+
 </style>

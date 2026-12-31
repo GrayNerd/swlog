@@ -418,8 +418,8 @@
       "Date", "StartTime", "EndTime", "Frequency", "Station", "Country",
       "Continent", "Mode", "Signal", "Location",
       "Language", "Receiver", "Antenna", "HeardFrom",
-      "QSLDescription", "QSLSent", "DateSent", "QSLRcvd", "DateRcvd",
-      "QSLPaper", "QSLEmail", "QSLAttach", "AudioAttach",
+      "QSLDescription", "QSLReqType", "QSLSent", "DateSent", "QSLRcvd", "QSLResponseType", "DateRcvd",
+      "QSLAttach", "AudioAttach",
       "VeriType", "VeriSigner", "Postage", "Enclosures",
       "Followup", "Notes", "Credit",
     ];
@@ -435,8 +435,8 @@
       "Date", "StartTime", "EndTime", "Frequency", "Station", "Country",
       "Continent", "Mode", "Signal", "Location",
       "Language", "Receiver", "Antenna", "HeardFrom",
-      "QSLDescription", "QSLSent", "DateSent", "QSLRcvd", "DateRcvd",
-      "QSLPaper", "QSLEmail", "QSLAttach", "AudioAttach",
+      "QSLDescription", "QSLReqType", "QSLSent", "DateSent", "QSLRcvd", "QSLResponseType", "DateRcvd",
+      "QSLAttach", "AudioAttach",
       "VeriType", "VeriSigner", "Postage", "Enclosures",
       "Followup", "Notes",
     ];
@@ -1400,38 +1400,6 @@
               Applies to the main window when the settings are saved.
             </p>
             <div class="input-group">
-              <span class="input-label">Logging List:</span>
-              <div class="radio-row">
-                {#each LOGGING_LIST_MODE_OPTIONS as option (option.value)}
-                  <label>
-                    <input
-                      type="radio"
-                      name="logging-list-mode"
-                      value={option.value}
-                      bind:group={settings.loggingListMode}
-                    />
-                    <span>{option.label}</span>
-                  </label>
-                {/each}
-              </div>
-            </div>
-            <div class="input-group">
-              <span class="input-label">Reference List:</span>
-              <div class="radio-row">
-                {#each REFERENCE_LIST_MODE_OPTIONS as option (option.value)}
-                  <label>
-                    <input
-                      type="radio"
-                      name="reference-list-mode"
-                      value={option.value}
-                      bind:group={settings.referenceListMode}
-                    />
-                    <span>{option.label}</span>
-                  </label>
-                {/each}
-              </div>
-            </div>
-            <div class="input-group">
               <span class="input-label">Logbook:</span>
               <div class="radio-row">
                 {#each LOGBOOK_MODE_OPTIONS as option (option.value)}
@@ -1640,10 +1608,13 @@
           <fieldset class="settings-group">
             <legend>Reporting</legend>
             <div class="report-grid">
-              <div class="report-column">
-                <div class="report-column-header report-column-header-labeled">
-                  Organization
-                </div>
+              <div class="report-row report-header-row">
+                <div class="report-column-header report-column-header-labeled">Organization</div>
+                <div class="report-column-header">Credit</div>
+                <div class="report-column-header">Format</div>
+                <div class="report-column-header">TimeZone</div>
+              </div>
+              <div class="report-row">
                 <div class="input-group">
                   <label for="report1" class="input-label">Report 1:</label>
                   <input
@@ -1654,59 +1625,6 @@
                     maxlength="60"
                   />
                 </div>
-                <div class="input-group">
-                  <label for="report2" class="input-label">Report 2:</label>
-                  <input
-                    id="report2"
-                    type="text"
-                    class="input-field"
-                    bind:value={settings.report2}
-                    maxlength="60"
-                  />
-                </div>
-                <div class="input-group">
-                  <label for="report3" class="input-label">Report 3:</label>
-                  <input
-                    id="report3"
-                    type="text"
-                    class="input-field"
-                    bind:value={settings.report3}
-                    maxlength="60"
-                  />
-                </div>
-                <div class="input-group">
-                  <label for="report4" class="input-label">Report 4:</label>
-                  <input
-                    id="report4"
-                    type="text"
-                    class="input-field"
-                    bind:value={settings.report4}
-                    maxlength="60"
-                  />
-                </div>
-                <div class="input-group">
-                  <label for="report5" class="input-label">Report 5:</label>
-                  <input
-                    id="report5"
-                    type="text"
-                    class="input-field"
-                    bind:value={settings.report5}
-                    maxlength="60"
-                  />
-                </div>
-                <div class="input-group">
-                  <label for="report6" class="input-label">Report 6:</label>
-                  <input
-                    id="report6"
-                    type="text"
-                    class="input-field"
-                    bind:value={settings.report6}
-                    maxlength="60"
-                  />
-                </div>
-              </div>
-              <div class="report-column">
-                <div class="report-column-header">Credit</div>
                 <input
                   type="text"
                   class="input-field"
@@ -1714,44 +1632,6 @@
                   bind:value={settings.credit1}
                   maxlength="60"
                 />
-                <input
-                  type="text"
-                  class="input-field"
-                  aria-label="Credit 2"
-                  bind:value={settings.credit2}
-                  maxlength="60"
-                />
-                <input
-                  type="text"
-                  class="input-field"
-                  aria-label="Credit 3"
-                  bind:value={settings.credit3}
-                  maxlength="60"
-                />
-                <input
-                  type="text"
-                  class="input-field"
-                  aria-label="Credit 4"
-                  bind:value={settings.credit4}
-                  maxlength="60"
-                />
-                <input
-                  type="text"
-                  class="input-field"
-                  aria-label="Credit 5"
-                  bind:value={settings.credit5}
-                  maxlength="60"
-                />
-                <input
-                  type="text"
-                  class="input-field"
-                  aria-label="Credit 6"
-                  bind:value={settings.credit6}
-                  maxlength="60"
-                />
-              </div>
-              <div class="report-column">
-                <div class="report-column-header">Format</div>
                 <select
                   class="input-field"
                   aria-label="Format 1"
@@ -1764,65 +1644,41 @@
                 </select>
                 <select
                   class="input-field"
-                  aria-label="Format 2"
-                  bind:value={settings.format2}
-                >
-                  <option value=""></option>
-                  {#each formatNames as name (name)}
-                    <option value={name}>{name}</option>
-                  {/each}
-                </select>
-                <select
-                  class="input-field"
-                  aria-label="Format 3"
-                  bind:value={settings.format3}
-                >
-                  <option value=""></option>
-                  {#each formatNames as name (name)}
-                    <option value={name}>{name}</option>
-                  {/each}
-                </select>
-                <select
-                  class="input-field"
-                  aria-label="Format 4"
-                  bind:value={settings.format4}
-                >
-                  <option value=""></option>
-                  {#each formatNames as name (name)}
-                    <option value={name}>{name}</option>
-                  {/each}
-                </select>
-                <select
-                  class="input-field"
-                  aria-label="Format 5"
-                  bind:value={settings.format5}
-                >
-                  <option value=""></option>
-                  {#each formatNames as name (name)}
-                    <option value={name}>{name}</option>
-                  {/each}
-                </select>
-                <select
-                  class="input-field"
-                  aria-label="Format 6"
-                  bind:value={settings.format6}
-                >
-                  <option value=""></option>
-                  {#each formatNames as name (name)}
-                    <option value={name}>{name}</option>
-                  {/each}
-                </select>
-              </div>
-              <div class="report-column">
-                <div class="report-column-header">TimeZone</div>
-                <select
-                  class="input-field"
                   aria-label="TimeZone 1"
                   bind:value={settings.timeZone1}
                 >
                   <option value=""></option>
                   {#each withCurrentTimeZone(settings.timeZone1) as option (option.value)}
                     <option value={option.value}>{option.label}</option>
+                  {/each}
+                </select>
+              </div>
+              <div class="report-row">
+                <div class="input-group">
+                  <label for="report2" class="input-label">Report 2:</label>
+                  <input
+                    id="report2"
+                    type="text"
+                    class="input-field"
+                    bind:value={settings.report2}
+                    maxlength="60"
+                  />
+                </div>
+                <input
+                  type="text"
+                  class="input-field"
+                  aria-label="Credit 2"
+                  bind:value={settings.credit2}
+                  maxlength="60"
+                />
+                <select
+                  class="input-field"
+                  aria-label="Format 2"
+                  bind:value={settings.format2}
+                >
+                  <option value=""></option>
+                  {#each formatNames as name (name)}
+                    <option value={name}>{name}</option>
                   {/each}
                 </select>
                 <select
@@ -1835,6 +1691,35 @@
                     <option value={option.value}>{option.label}</option>
                   {/each}
                 </select>
+              </div>
+              <div class="report-row">
+                <div class="input-group">
+                  <label for="report3" class="input-label">Report 3:</label>
+                  <input
+                    id="report3"
+                    type="text"
+                    class="input-field"
+                    bind:value={settings.report3}
+                    maxlength="60"
+                  />
+                </div>
+                <input
+                  type="text"
+                  class="input-field"
+                  aria-label="Credit 3"
+                  bind:value={settings.credit3}
+                  maxlength="60"
+                />
+                <select
+                  class="input-field"
+                  aria-label="Format 3"
+                  bind:value={settings.format3}
+                >
+                  <option value=""></option>
+                  {#each formatNames as name (name)}
+                    <option value={name}>{name}</option>
+                  {/each}
+                </select>
                 <select
                   class="input-field"
                   aria-label="TimeZone 3"
@@ -1843,6 +1728,35 @@
                   <option value=""></option>
                   {#each withCurrentTimeZone(settings.timeZone3) as option (option.value)}
                     <option value={option.value}>{option.label}</option>
+                  {/each}
+                </select>
+              </div>
+              <div class="report-row">
+                <div class="input-group">
+                  <label for="report4" class="input-label">Report 4:</label>
+                  <input
+                    id="report4"
+                    type="text"
+                    class="input-field"
+                    bind:value={settings.report4}
+                    maxlength="60"
+                  />
+                </div>
+                <input
+                  type="text"
+                  class="input-field"
+                  aria-label="Credit 4"
+                  bind:value={settings.credit4}
+                  maxlength="60"
+                />
+                <select
+                  class="input-field"
+                  aria-label="Format 4"
+                  bind:value={settings.format4}
+                >
+                  <option value=""></option>
+                  {#each formatNames as name (name)}
+                    <option value={name}>{name}</option>
                   {/each}
                 </select>
                 <select
@@ -1855,6 +1769,35 @@
                     <option value={option.value}>{option.label}</option>
                   {/each}
                 </select>
+              </div>
+              <div class="report-row">
+                <div class="input-group">
+                  <label for="report5" class="input-label">Report 5:</label>
+                  <input
+                    id="report5"
+                    type="text"
+                    class="input-field"
+                    bind:value={settings.report5}
+                    maxlength="60"
+                  />
+                </div>
+                <input
+                  type="text"
+                  class="input-field"
+                  aria-label="Credit 5"
+                  bind:value={settings.credit5}
+                  maxlength="60"
+                />
+                <select
+                  class="input-field"
+                  aria-label="Format 5"
+                  bind:value={settings.format5}
+                >
+                  <option value=""></option>
+                  {#each formatNames as name (name)}
+                    <option value={name}>{name}</option>
+                  {/each}
+                </select>
                 <select
                   class="input-field"
                   aria-label="TimeZone 5"
@@ -1863,6 +1806,35 @@
                   <option value=""></option>
                   {#each withCurrentTimeZone(settings.timeZone5) as option (option.value)}
                     <option value={option.value}>{option.label}</option>
+                  {/each}
+                </select>
+              </div>
+              <div class="report-row">
+                <div class="input-group">
+                  <label for="report6" class="input-label">Report 6:</label>
+                  <input
+                    id="report6"
+                    type="text"
+                    class="input-field"
+                    bind:value={settings.report6}
+                    maxlength="60"
+                  />
+                </div>
+                <input
+                  type="text"
+                  class="input-field"
+                  aria-label="Credit 6"
+                  bind:value={settings.credit6}
+                  maxlength="60"
+                />
+                <select
+                  class="input-field"
+                  aria-label="Format 6"
+                  bind:value={settings.format6}
+                >
+                  <option value=""></option>
+                  {#each formatNames as name (name)}
+                    <option value={name}>{name}</option>
                   {/each}
                 </select>
                 <select
@@ -1876,8 +1848,7 @@
                   {/each}
                 </select>
               </div>
-            </div>
-          </fieldset>
+            </div>          </fieldset>
 
           <fieldset class="settings-group">
             <legend>Formats</legend>
@@ -2473,29 +2444,27 @@
   /* Two columns of report labels share the tab's width, so their labels
      shrink from the usual 110px to leave room for the inputs. */
   .report-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .report-row {
     display: grid;
     grid-template-columns:
       minmax(0, 1.15fr)
       minmax(0, 1fr)
       minmax(0, 1fr)
       minmax(0, 1.05fr);
-    align-items: start;
+    align-items: center;
     gap: 8px;
-    width: 100%;
-    min-width: 0;
-  }
-
-  .report-column {
-    display: flex;
-    flex-direction: column;
-    /* Same spacing as the extra fields, which sit in a settings-group with
-       a 3px gap. */
-    gap: 3px;
     min-width: 0;
     width: 100%;
   }
 
-  .report-column .input-group {
+  .report-row .input-group {
     gap: 4px;
     min-width: 0;
     width: 100%;
@@ -2505,7 +2474,6 @@
     flex: 0 0 52px;
     width: 52px;
     min-width: 52px;
-    font-size: 0.72rem;
     white-space: nowrap;
   }
 
@@ -2520,11 +2488,8 @@
     background-position: right 4px center;
   }
 
-  /* The bare Credit inputs are column items, so flex:1 must not stretch them
-     vertically; the column's stretch already gives them full width. */
-  .report-column > .input-field,
-  .report-column .input-group .input-field {
-    flex: 1 1 auto;
+  /* The bare Credit/Format/TimeZone controls fill their grid cells. */
+  .report-row > .input-field {
     width: 100%;
     max-width: 100%;
     min-width: 0;

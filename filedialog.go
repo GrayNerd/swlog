@@ -50,12 +50,14 @@ func dialogDefaultDirectory(path string) string {
 // cancels). defaultDir, when it is an existing directory, is the directory the
 // dialog opens in. On Linux the GTK dialog is attached to the logging window so
 // it opens in front of it with keyboard focus.
-func chooseFile(title, defaultDir string, filters []fileDialogFilter) (string, error) {
+func chooseFile(title, defaultDir string, filters []fileDialogFilter, parentWindow string) (string, error) {
 	dir := dialogDefaultDirectory(defaultDir)
 	app := application.Get()
 	dialog := app.Dialog.OpenFile().SetTitle(title)
-	if w, exists := app.Window.GetByName("addlogging"); exists {
-		dialog = dialog.AttachToWindow(w)
+	if parentWindow != "" {
+		if w, exists := app.Window.GetByName(parentWindow); exists {
+			dialog = dialog.AttachToWindow(w)
+		}
 	}
 	if dir != "" {
 		dialog = dialog.SetDirectory(dir)
@@ -151,51 +153,18 @@ func (a *LogService) ChooseDirectory(title, defaultPath string) (string, error) 
 	return chooseDirectory(title, defaultPath)
 }
 
-// chooseSaveFile opens a save dialog for an existing or new file and returns
-// the chosen path ("" when the user cancels). defaultDir, when it is an
-// existing directory, is where the dialog opens. confirmOverwrite asks the
-// dialog to confirm before returning a name that already exists (only zenity
-// shows it; the Wails fallback never does). Like chooseFile, Linux prefers
-// zenity so the dialog appears immediately; other platforms use Wails.
-func chooseSaveFile(title, defaultName, defaultDir string, confirmOverwrite bool, filters []fileDialogFilter) (string, error) {
+// chooseSaveFile opens a native save dialog attached to parentWindow and
+// returns the chosen path ("" when the user cancels). defaultDir, when it is
+// an existing directory, is where the dialog opens.
+func chooseSaveFile(title, defaultName, defaultDir string, confirmOverwrite bool, filters []fileDialogFilter, parentWindow string) (string, error) {
 	dir := dialogDefaultDirectory(defaultDir)
-	if runtime.GOOS == "linux" {
-		if zenity, err := exec.LookPath("zenity"); err == nil {
-			args := []string{"--file-selection", "--save", "--title=" + title}
-			if confirmOverwrite {
-				args = append(args, "--confirm-overwrite")
-			}
-			if defaultName != "" || dir != "" {
-				filename := defaultName
-				if dir != "" {
-					filename = withTrailingSeparator(dir) + defaultName
-				}
-				args = append(args, "--filename="+filename)
-			}
-			for _, f := range filters {
-				args = append(args, "--file-filter="+f.name+" | "+strings.Join(f.patterns, " "))
-			}
-			cmd := exec.Command(zenity, args...)
-			var stderr bytes.Buffer
-			cmd.Stderr = &stderr
-			output, err := cmd.Output()
-			if err == nil {
-				return strings.TrimSpace(string(output)), nil
-			}
-			var exitErr *exec.ExitError
-			if errors.As(err, &exitErr) {
-				// zenity exits 1 both when the user cancels and when it
-				// fails; it only explains failures on stderr.
-				if exitErr.ExitCode() == 1 && stderr.Len() == 0 {
-					return "", nil // cancelled
-				}
-			} else {
-				return "", fmt.Errorf("could not open file dialog: %w", err)
-			}
+	app := application.Get()
+	dialog := app.Dialog.SaveFile().SetMessage(title)
+	if parentWindow != "" {
+		if w, exists := app.Window.GetByName(parentWindow); exists {
+			dialog = dialog.AttachToWindow(w)
 		}
 	}
-
-	dialog := application.Get().Dialog.SaveFile().SetMessage(title)
 	if dir != "" {
 		dialog = dialog.SetDirectory(dir)
 	}

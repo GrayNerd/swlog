@@ -19,6 +19,14 @@ import * as application$0 from "../github.com/wailsapp/wails/v3/pkg/application/
 import * as $models from "./models.js";
 
 /**
+ * CheckCSVImportCountries returns unresolved country names from a flat CSV
+ * file. It does not modify the database.
+ */
+export function CheckCSVImportCountries(path: string): $CancellablePromise<string[] | null> {
+    return $Call.ByID(2206150092, path);
+}
+
+/**
  * CheckImportCountries inspects a CSV/SWLog import source and returns the
  * country names that do not yet match the NASWA country list (directly, by
  * alias, or through saved mappings). Callers can ask the user to map them with
@@ -26,6 +34,20 @@ import * as $models from "./models.js";
  */
 export function CheckImportCountries(path: string): $CancellablePromise<string[] | null> {
     return $Call.ByID(556493906, path);
+}
+
+/**
+ * ChooseCSVExportFile opens the save dialog for the Export CSV window.
+ */
+export function ChooseCSVExportFile(): $CancellablePromise<string> {
+    return $Call.ByID(235966910);
+}
+
+/**
+ * ChooseCSVImportFile opens the file picker for the Import CSV window.
+ */
+export function ChooseCSVImportFile(): $CancellablePromise<string> {
+    return $Call.ByID(3090848585);
 }
 
 /**
@@ -110,6 +132,14 @@ export function DeleteStation(id: number): $CancellablePromise<void> {
 }
 
 /**
+ * ExportCSV writes all loggings as one flat CSV file with joined station,
+ * country and continent names.
+ */
+export function ExportCSV(path: string): $CancellablePromise<$models.CSVExportResult> {
+    return $Call.ByID(999548823, path);
+}
+
+/**
  * GenerateLogbookReport formats the selected entry IDs using the named
  * Logbook format from Settings → Logbook, in the supplied order (UTC times).
  */
@@ -119,7 +149,8 @@ export function GenerateLogbookReport(formatName: string, rowIDs: number[] | nul
 
 /**
  * GenerateReport renders the report for organization (1–6). Stored dates and
- * times are UTC; no conversion is applied.
+ * times are UTC and are converted to the organization's time zone before date
+ * filtering, sorting and rendering.
  */
 export function GenerateReport(organization: number, fromDate: string, toDate: string): $CancellablePromise<$models.Report | null> {
     return $Call.ByID(3328863762, organization, fromDate, toDate);
@@ -297,6 +328,14 @@ export function HasSavedWindowGeometry(name: string): $CancellablePromise<boolea
  */
 export function ImportCSV(path: string): $CancellablePromise<$models.ImportResult> {
     return $Call.ByID(345051854, path);
+}
+
+/**
+ * ImportCSVFile imports one flat CSV file, linking/creating stations and
+ * resolving countries through saved mappings and the NASWA country list.
+ */
+export function ImportCSVFile(path: string): $CancellablePromise<$models.CSVImportResult> {
+    return $Call.ByID(2163633384, path);
 }
 
 /**
@@ -516,6 +555,20 @@ export function ShowAboutDialog(): $CancellablePromise<void> {
  */
 export function ShowAddLoggingWindow(id: number): $CancellablePromise<void> {
     return $Call.ByID(595103126, id);
+}
+
+/**
+ * ShowCSVExportWindow opens the flat CSV export window (or focuses it).
+ */
+export function ShowCSVExportWindow(): $CancellablePromise<void> {
+    return $Call.ByID(3084401708);
+}
+
+/**
+ * ShowCSVImportWindow opens the flat CSV import window (or focuses it).
+ */
+export function ShowCSVImportWindow(): $CancellablePromise<void> {
+    return $Call.ByID(1563223343);
 }
 
 export function ShowMapWindow(): $CancellablePromise<void> {

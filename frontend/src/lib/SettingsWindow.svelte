@@ -2187,6 +2187,21 @@
     margin-right: 2px;
     border-radius: 4px 4px 0 0;
     font-size: 11pt;
+    background: var(--bg-panel);
+    color: var(--fg);
+  }
+
+  .tab-button.active {
+    background: var(--bg-hover);
+    color: var(--accent);
+    border-color: var(--border-strong);
+    box-shadow: inset 0 -3px 0 var(--accent);
+    font-weight: 700;
+  }
+
+  .tab-button.active:hover:not(:disabled) {
+    background: var(--bg-hover);
+    color: var(--accent);
   }
 
   .settings-form {

@@ -7,6 +7,8 @@ import MapWindow from "./lib/MapWindow.svelte";
 import ReportsWindow from "./lib/ReportsWindow.svelte";
 import SettingsWindow from "./lib/SettingsWindow.svelte";
 import AboutWindow from "./lib/AboutWindow.svelte";
+import ImportCSVWindow from "./lib/ImportCSVWindow.svelte";
+import ExportCSVWindow from "./lib/ExportCSVWindow.svelte";
 import { loadTheme } from "./lib/theme.js";
 import { loadPrefs } from "./lib/units.js";
 import { loadTimeZone } from "./lib/timezone.js";
@@ -22,6 +24,8 @@ const roots = {
   reports: ReportsWindow,
   settings: SettingsWindow,
   about: AboutWindow,
+  csvimport: ImportCSVWindow,
+  csvexport: ExportCSVWindow,
 };
 const Root = roots[hash] || MainLogbook;
 const target = document.getElementById("app");

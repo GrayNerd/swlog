@@ -9,6 +9,8 @@ export {
 export type {
     AppInfo,
     BandCount,
+    CSVExportResult,
+    CSVImportResult,
     ChoiceRecord,
     ContinentRecord,
     CountryMapping,

@@ -249,6 +249,65 @@ func reportOrganizationFormat(s Settings, n int) string {
 	return ""
 }
 
+func reportOrganizationTimeZone(s Settings, n int) string {
+	switch n {
+	case 1:
+		return s.TimeZone1
+	case 2:
+		return s.TimeZone2
+	case 3:
+		return s.TimeZone3
+	case 4:
+		return s.TimeZone4
+	case 5:
+		return s.TimeZone5
+	case 6:
+		return s.TimeZone6
+	}
+	return ""
+}
+
+func reportLocation(s Settings, organization int) *time.Location {
+	zone := strings.TrimSpace(reportOrganizationTimeZone(s, organization))
+	if zone == "" {
+		zone = strings.TrimSpace(s.TimeZone)
+	}
+	if zone == "" {
+		zone = TimeZoneUTC
+	}
+	if loc, err := time.LoadLocation(zone); err == nil {
+		return loc
+	}
+	return time.UTC
+}
+
+func convertReportEntryTimes(l LogEntry, loc *time.Location) LogEntry {
+	date := strings.TrimSpace(l.Date)
+	if date == "" {
+		return l
+	}
+	clock := strings.TrimSpace(l.TimeUTC)
+	compact := strings.ReplaceAll(clock, ":", "")
+	if len(compact) == 4 {
+		clock = compact[:2] + ":" + compact[2:]
+	}
+	var utc time.Time
+	var err error
+	if clock != "" {
+		utc, err = time.ParseInLocation("2006-01-02 15:04", date+" "+clock, time.UTC)
+	}
+	if err != nil || clock == "" {
+		utc, err = time.ParseInLocation("2006-01-02", date, time.UTC)
+	}
+	if err != nil {
+		return l
+	}
+	local := utc.In(loc)
+	l.Date = local.Format("2006-01-02")
+	l.TimeUTC = local.Format("15:04")
+	return l
+}
+
 func loggingReportFlag(l LogEntry, n int) int {
 	switch n {
 	case 1:
@@ -502,7 +561,8 @@ func parseReportDate(name, value string) (string, error) {
 }
 
 // GenerateReport renders the report for organization (1–6). Stored dates and
-// times are UTC; no conversion is applied.
+// times are UTC and are converted to the organization's time zone before date
+// filtering, sorting and rendering.
 func (a *LogService) GenerateReport(organization int, fromDate, toDate string) (*Report, error) {
 	if organization < 1 || organization > 6 {
 		return nil, fmt.Errorf("invalid organization %d", organization)
@@ -552,8 +612,10 @@ func (a *LogService) GenerateReport(organization int, fromDate, toDate string) (
 	if err != nil {
 		return nil, err
 	}
+	loc := reportLocation(s, organization)
 	selected := make([]LogEntry, 0, len(entries))
 	for _, l := range entries {
+		l = convertReportEntryTimes(l, loc)
 		if loggingReportFlag(l, organization) == 0 {
 			continue
 		}
@@ -567,9 +629,23 @@ func (a *LogService) GenerateReport(organization int, fromDate, toDate string) (
 	}
 	if len(placeholders) > 0 {
 		first := placeholders[0]
+		firstIsDatePattern := false
+		if !strings.EqualFold(strings.TrimSpace(first), "credit") {
+			if _, known := canonicalReportField(first, extraLabels); !known {
+				if _, isDate := parseDateFormatPattern(first); isDate {
+					firstIsDatePattern = true
+				}
+			}
+		}
 		sort.SliceStable(selected, func(i, j int) bool {
-			ai, _ := loggingReportValue(selected[i], first, credit, extraLabels)
-			aj, _ := loggingReportValue(selected[j], first, credit, extraLabels)
+			var ai, aj string
+			if firstIsDatePattern {
+				ai = selected[i].Date
+				aj = selected[j].Date
+			} else {
+				ai, _ = loggingReportValue(selected[i], first, credit, extraLabels)
+				aj, _ = loggingReportValue(selected[j], first, credit, extraLabels)
+			}
 			if cmp := compareReportValues(ai, aj); cmp != 0 {
 				return cmp < 0
 			}
@@ -680,7 +756,7 @@ func (a *LogService) ChooseReportFile() (string, error) {
 	return chooseSaveFile("Save Report", "report.txt", a.currentSettings().ReportsLocation, true, []fileDialogFilter{
 		{name: "Text files", patterns: []string{"*.txt"}},
 		{name: "All files", patterns: []string{"*"}},
-	})
+	}, "reports")
 }
 
 func (a *LogService) SaveReportFile(path, text string) error {

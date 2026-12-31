@@ -173,6 +173,60 @@ func (a *LogService) ShowReportsWindow() {
 	app.Window.NewWithOptions(opts)
 }
 
+// ShowCSVImportWindow opens the flat CSV import window (or focuses it).
+func (a *LogService) ShowCSVImportWindow() {
+	app := application.Get()
+	if app == nil {
+		return
+	}
+	if w, exists := app.Window.GetByName("csvimport"); exists {
+		w.Show()
+		w.Focus()
+		return
+	}
+	opts := application.WebviewWindowOptions{
+		Name:             "csvimport",
+		Title:            "Import CSV",
+		Width:            600,
+		Height:           520,
+		MinWidth:         480,
+		MinHeight:        360,
+		InitialPosition:  application.WindowCentered,
+		URL:              "/#csvimport",
+		BackgroundColour: a.windowBackground(),
+		Linux:            application.LinuxWindow{Menu: application.NewMenu()},
+	}
+	applySavedWindowGeometry("csvimport", &opts)
+	app.Window.NewWithOptions(opts)
+}
+
+// ShowCSVExportWindow opens the flat CSV export window (or focuses it).
+func (a *LogService) ShowCSVExportWindow() {
+	app := application.Get()
+	if app == nil {
+		return
+	}
+	if w, exists := app.Window.GetByName("csvexport"); exists {
+		w.Show()
+		w.Focus()
+		return
+	}
+	opts := application.WebviewWindowOptions{
+		Name:             "csvexport",
+		Title:            "Export CSV",
+		Width:            520,
+		Height:           260,
+		MinWidth:         420,
+		MinHeight:        220,
+		InitialPosition:  application.WindowCentered,
+		URL:              "/#csvexport",
+		BackgroundColour: a.windowBackground(),
+		Linux:            application.LinuxWindow{Menu: application.NewMenu()},
+	}
+	applySavedWindowGeometry("csvexport", &opts)
+	app.Window.NewWithOptions(opts)
+}
+
 func (a *LogService) ShowAboutDialog() {
 	app := application.Get()
 	if w, exists := app.Window.GetByName("about"); exists {
@@ -208,6 +262,12 @@ func (a *LogService) setupMenu() *application.Menu {
 	appMenu.Add("Reports").
 		SetAccelerator("CmdOrCtrl+r").
 		OnClick(func(ctx *application.Context) { a.ShowReportsWindow() })
+	appMenu.Add("Import CSV").
+		SetAccelerator("CmdOrCtrl+i").
+		OnClick(func(ctx *application.Context) { a.ShowCSVImportWindow() })
+	appMenu.Add("Export CSV").
+		SetAccelerator("CmdOrCtrl+e").
+		OnClick(func(ctx *application.Context) { a.ShowCSVExportWindow() })
 	appMenu.Add("Settings").
 		SetAccelerator("CmdOrCtrl+s").
 		OnClick(func(ctx *application.Context) { a.ShowSettingsDialog() })

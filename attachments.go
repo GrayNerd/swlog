@@ -131,7 +131,7 @@ func (s *LogService) ListQSLAttachments(entryID int64) ([]QSLAttachment, error) 
 
 // ChooseQSLAttachFile lets the user pick a file to add to the QSL attachments.
 func (s *LogService) ChooseQSLAttachFile(entryID int64) ([]QSLAttachment, error) {
-	path, err := chooseFile("Choose QSL Attachment", s.currentSettings().QSLAttachLocation, nil)
+	path, err := chooseFile("Choose QSL Attachment", s.currentSettings().QSLAttachLocation, nil, "addlogging")
 	if err != nil {
 		return nil, err
 	}

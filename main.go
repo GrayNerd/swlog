@@ -77,7 +77,7 @@ func parseCLI(args []string) cliOptions {
 
 func startURLForView(view string) string {
 	switch strings.ToLower(strings.TrimSpace(view)) {
-	case "addlogging", "map", "reports", "settings", "about":
+	case "addlogging", "map", "reports", "settings", "about", "csvimport", "csvexport":
 		return "/#" + strings.ToLower(strings.TrimSpace(view))
 	}
 	return "/"

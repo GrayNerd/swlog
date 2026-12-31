@@ -1,5 +1,5 @@
 <script>
-  import { onMount } from "svelte";
+  import { onMount, onDestroy } from "svelte";
   import { Clipboard, Events, Window } from "@wailsio/runtime";
   import {
     ChooseReportFile,
@@ -17,7 +17,7 @@
     parseDateInput,
     setDateFormat,
   } from "./dateformat.js";
-  import { setTimeZone, timeZone } from "./timezone.js";
+  import { normalizeTimeZone, nowInZone, setTimeZone, timeZone } from "./timezone.js";
   import { applyTheme } from "./theme.js";
 
   const MONTH_NAMES = [
@@ -26,6 +26,11 @@
   ];
   const WEEKDAY_NAMES = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
   const REPORT_KEYS = ["report1", "report2", "report3", "report4", "report5", "report6"];
+  const REPORT_TIME_ZONE_KEYS = ["timeZone1", "timeZone2", "timeZone3", "timeZone4", "timeZone5", "timeZone6"];
+
+  function organizationZone(org) {
+    return normalizeTimeZone(String(org?.timeZone || "").trim() || $timeZone);
+  }
 
   let organizations = $state([]);
   let selectedOrg = $state(0);
@@ -69,7 +74,7 @@
   let calendarOpen = $state(false);
   let calendarYear = $state(new Date().getFullYear());
   let calendarMonth = $state(new Date().getMonth());
-  let todayISO = $derived(new Date().toISOString().slice(0, 10));
+  let todayISO = $derived(nowInZone($timeZone).date);
   let calendarLabel = $derived(`${MONTH_NAMES[calendarMonth]} ${calendarYear}`);
   let calendarDays = $derived.by(() => {
     const firstWeekday = new Date(calendarYear, calendarMonth, 1).getDay();
@@ -248,7 +253,8 @@
     if (printing || saving || copying || !report) return;
     printing = true;
     try {
-      const today = new Date().toISOString().slice(0, 10);
+      const org = organizations.find((entry) => entry.index === selectedOrg);
+      const today = nowInZone(organizationZone(org)).date;
       await MarkReportRun(selectedOrg, today);
       await PrintReports();
     } catch (err) {
@@ -278,6 +284,12 @@
     closeWindow();
   }
 
+  onDestroy(() => {
+    if (unsubscribeTheme) unsubscribeTheme();
+    if (unsubscribeDateFormat) unsubscribeDateFormat();
+    if (unsubscribeTimeZone) unsubscribeTimeZone();
+  });
+
   onMount(async () => {
     unsubscribeTheme = Events.On("themeChanged", (event) => {
       applyTheme(event.data);
@@ -293,10 +305,11 @@
     try {
       const settings = await GetSettings();
       setDateFormat(settings?.dateFormat);
+      setTimeZone(settings?.timeZone);
       organizations = REPORT_KEYS.map((key, i) => ({
         index: i + 1,
         label: String(settings?.[key] ?? "").trim(),
-        timeZone: "UTC",
+        timeZone: String(settings?.[REPORT_TIME_ZONE_KEYS[i]] ?? "").trim(),
       })).filter((org) => org.label !== "");
       // The form always opens blank: no organization or date selected and an
       // empty report.
@@ -314,12 +327,6 @@
     } finally {
       loading = false;
     }
-
-    return () => {
-      if (unsubscribeTheme) unsubscribeTheme();
-      if (unsubscribeDateFormat) unsubscribeDateFormat();
-      if (unsubscribeTimeZone) unsubscribeTimeZone();
-    };
   });
 </script>
 

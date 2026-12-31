@@ -116,7 +116,7 @@ func (s *LogService) GetQSLAAudioInfo(entryID int64) (QSLAAudioInfo, error) {
 // ChooseQSLAAudioFile lets the user pick an audio clip; it is staged until the
 // logging form is saved.
 func (s *LogService) ChooseQSLAAudioFile() (QSLAAudioInfo, error) {
-	path, err := chooseFile("Choose Audio Clip", s.currentSettings().AudioLoadLocation, nil)
+	path, err := chooseFile("Choose Audio Clip", s.currentSettings().AudioLoadLocation, nil, "addlogging")
 	if err != nil {
 		return QSLAAudioInfo{}, err
 	}

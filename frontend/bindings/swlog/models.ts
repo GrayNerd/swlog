@@ -22,6 +22,28 @@ export interface BandCount {
 }
 
 /**
+ * CSVExportResult summarises a flat CSV export.
+ */
+export interface CSVExportResult {
+    "path": string;
+    "rows": number;
+}
+
+/**
+ * CSVImportResult summarises a flat CSV import.
+ */
+export interface CSVImportResult {
+    "source": string;
+    "total": number;
+    "imported": number;
+    "failed": number;
+    "stationsCreated": number;
+    "stationsReused": number;
+    "warnings": string[] | null;
+    "totalEntries": number;
+}
+
+/**
  * ChoiceRecord is one row of the old Choices table: a fixed list value for a
  * field such as Mode, Language, Receiver, Antenna, Location, VeriType or Postage.
  */

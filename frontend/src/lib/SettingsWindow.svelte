@@ -2351,7 +2351,7 @@
     margin: 3px 0;
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 6px;
     min-width: 0;
     box-sizing: border-box;
   }
@@ -2446,7 +2446,7 @@
   .report-grid {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 6px;
     width: 100%;
     min-width: 0;
   }
@@ -2454,7 +2454,7 @@
   .report-row {
     display: grid;
     grid-template-columns:
-      minmax(0, 1.15fr)
+      minmax(0, 1.3fr)
       minmax(0, 1fr)
       minmax(0, 1fr)
       minmax(0, 1.05fr);
@@ -2465,15 +2465,15 @@
   }
 
   .report-row .input-group {
-    gap: 4px;
+    gap: 8px;
     min-width: 0;
     width: 100%;
   }
 
   .report-grid .input-label {
-    flex: 0 0 52px;
-    width: 52px;
-    min-width: 52px;
+    flex: 0 0 60px;
+    width: 60px;
+    min-width: 60px;
     white-space: nowrap;
   }
 
@@ -2504,9 +2504,9 @@
   }
 
   /* Center "Organization" over the inputs rather than over their labels:
-     skip the label column (52px) and its 4px gap. */
+     skip the label column (60px) and its 8px gap. */
   .report-column-header-labeled {
-    padding-left: 56px;
+    padding-left: 68px;
   }
 
   .format-entry {

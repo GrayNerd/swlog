@@ -6,9 +6,9 @@ export const THEME_DESERT = "desert";
 export const DEFAULT_THEME = THEME_DESERT;
 
 export const THEME_OPTIONS = [
-  { value: THEME_LIGHT, label: "Light Mode" },
-  { value: THEME_DARK, label: "Dark Mode" },
-  { value: THEME_DESERT, label: "Desert Mode" },
+  { value: THEME_LIGHT, label: "Light" },
+  { value: THEME_DARK, label: "Dark" },
+  { value: THEME_DESERT, label: "Desert" },
 ];
 
 export function normalizeTheme(theme) {

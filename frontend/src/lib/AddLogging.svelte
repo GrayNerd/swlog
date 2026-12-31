@@ -1173,7 +1173,7 @@
       <div class="technical-grid">
         <div class="input-group compact"><label for="log-receiver">Receiver</label><input id="log-receiver" maxlength="15" bind:value={draft.receiver} list="choices-receiver" /></div>
         <div class="input-group compact"><label for="log-antenna">Antenna</label><input id="log-antenna" maxlength="15" bind:value={draft.antenna} list="choices-antenna" /></div>
-        <div class="input-group compact"><label for="log-heardfrom">Heard From</label><input id="log-heardfrom" maxlength="15" bind:value={draft.listeningFrom} list="choices-location" /></div>
+        <div class="input-group compact"><label for="log-heardfrom">Heard At</label><input id="log-heardfrom" maxlength="15" bind:value={draft.listeningFrom} list="choices-location" /></div>
       </div>
     </details>
 

@@ -515,7 +515,8 @@
   .columns-menu-title { font-size: 0.78rem; font-weight: 700; color: var(--accent); padding: 1px 2px 3px; border-bottom: 1px solid var(--border); margin-bottom: 2px; }
   .column-option { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--fg); white-space: nowrap; cursor: pointer; }
   .column-option input { width: 15px; height: 15px; accent-color: var(--accent); margin: 0; }
-  .print-fieldset { display: flex; flex-direction: column; gap: 4px; }
+  .print-fieldset { display: block; }
+  .print-fieldset .field-stack { align-items: flex-start; }
   .compact-button { height: 1.4rem; padding: 0 10px; font-size: 0.8rem; }
   .print-error { color: var(--danger); font-size: 0.8rem; margin: 2px 0 0; }
   .card { background: var(--bg-alt); border: 2px solid var(--accent); border-radius: 10px; box-shadow: 0 6px 12px rgba(0,0,0,0.3); overflow: hidden; }

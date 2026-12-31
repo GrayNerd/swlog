@@ -8,7 +8,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -24,10 +24,8 @@ import * as $models from "./models.js";
  * alias, or through saved mappings). Callers can ask the user to map them with
  * SaveCountryMapping before running ImportCSV.
  */
-export function CheckImportCountries(path: string): $CancellablePromise<string[]> {
-    return $Call.ByID(556493906, path).then(($result: any) => {
-        return $$createType0($result);
-    });
+export function CheckImportCountries(path: string): $CancellablePromise<string[] | null> {
+    return $Call.ByID(556493906, path);
 }
 
 /**
@@ -43,18 +41,14 @@ export function ChooseDirectory(title: string, defaultPath: string): $Cancellabl
  * logging form is saved.
  */
 export function ChooseQSLAAudioFile(): $CancellablePromise<$models.QSLAAudioInfo> {
-    return $Call.ByID(2174806359).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(2174806359);
 }
 
 /**
  * ChooseQSLAttachFile lets the user pick a file to add to the QSL attachments.
  */
-export function ChooseQSLAttachFile(entryID: number): $CancellablePromise<$models.QSLAttachment[]> {
-    return $Call.ByID(286203609, entryID).then(($result: any) => {
-        return $$createType3($result);
-    });
+export function ChooseQSLAttachFile(entryID: number): $CancellablePromise<$models.QSLAttachment[] | null> {
+    return $Call.ByID(286203609, entryID);
 }
 
 export function ChooseReportFile(): $CancellablePromise<string> {
@@ -94,9 +88,7 @@ export function DeleteEntry(id: number): $CancellablePromise<void> {
  * saved.
  */
 export function DeleteQSLAAudio(entryID: number): $CancellablePromise<$models.QSLAAudioInfo> {
-    return $Call.ByID(612378015, entryID).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(612378015, entryID);
 }
 
 /**
@@ -104,10 +96,8 @@ export function DeleteQSLAAudio(entryID: number): $CancellablePromise<$models.QS
  * pending attachment). The actual database delete happens when the logging
  * form is saved.
  */
-export function DeleteQSLAttach(entryID: number, attachmentID: number): $CancellablePromise<$models.QSLAttachment[]> {
-    return $Call.ByID(2668363765, entryID, attachmentID).then(($result: any) => {
-        return $$createType3($result);
-    });
+export function DeleteQSLAttach(entryID: number, attachmentID: number): $CancellablePromise<$models.QSLAttachment[] | null> {
+    return $Call.ByID(2668363765, entryID, attachmentID);
 }
 
 /**
@@ -123,10 +113,8 @@ export function DeleteStation(id: number): $CancellablePromise<void> {
  * GenerateLogbookReport formats the selected entry IDs using the named
  * Logbook format from Settings → Logbook, in the supplied order (UTC times).
  */
-export function GenerateLogbookReport(formatName: string, rowIDs: number[]): $CancellablePromise<$models.Report | null> {
-    return $Call.ByID(2840104337, formatName, rowIDs).then(($result: any) => {
-        return $$createType5($result);
-    });
+export function GenerateLogbookReport(formatName: string, rowIDs: number[] | null): $CancellablePromise<$models.Report | null> {
+    return $Call.ByID(2840104337, formatName, rowIDs);
 }
 
 /**
@@ -134,27 +122,21 @@ export function GenerateLogbookReport(formatName: string, rowIDs: number[]): $Ca
  * times are UTC; no conversion is applied.
  */
 export function GenerateReport(organization: number, fromDate: string, toDate: string): $CancellablePromise<$models.Report | null> {
-    return $Call.ByID(3328863762, organization, fromDate, toDate).then(($result: any) => {
-        return $$createType5($result);
-    });
+    return $Call.ByID(3328863762, organization, fromDate, toDate);
 }
 
 /**
  * GetAppInfo returns basic information about the app and its database.
  */
 export function GetAppInfo(): $CancellablePromise<$models.AppInfo> {
-    return $Call.ByID(465526772).then(($result: any) => {
-        return $$createType6($result);
-    });
+    return $Call.ByID(465526772);
 }
 
 /**
  * GetCountryMappings returns all saved country-name mappings.
  */
-export function GetCountryMappings(): $CancellablePromise<$models.CountryMapping[]> {
-    return $Call.ByID(1580045322).then(($result: any) => {
-        return $$createType8($result);
-    });
+export function GetCountryMappings(): $CancellablePromise<$models.CountryMapping[] | null> {
+    return $Call.ByID(1580045322);
 }
 
 /**
@@ -175,27 +157,21 @@ export function GetCurrentFrequency(): $CancellablePromise<number> {
  * GetDaemonStatus reports the daemon state for the Settings window.
  */
 export function GetDaemonStatus(): $CancellablePromise<$models.DaemonStatus> {
-    return $Call.ByID(2703397811).then(($result: any) => {
-        return $$createType9($result);
-    });
+    return $Call.ByID(2703397811);
 }
 
 /**
  * GetEntry returns a single entry by id.
  */
 export function GetEntry(id: number): $CancellablePromise<$models.LogEntry> {
-    return $Call.ByID(3433672471, id).then(($result: any) => {
-        return $$createType10($result);
-    });
+    return $Call.ByID(3433672471, id);
 }
 
 /**
  * GetFilterOptions returns the distinct bands, modes and countries in the logbook.
  */
 export function GetFilterOptions(): $CancellablePromise<$models.FilterOptions> {
-    return $Call.ByID(1744000143).then(($result: any) => {
-        return $$createType11($result);
-    });
+    return $Call.ByID(1744000143);
 }
 
 export function GetLastReportDate(organization: number): $CancellablePromise<string> {
@@ -203,9 +179,7 @@ export function GetLastReportDate(organization: number): $CancellablePromise<str
 }
 
 export function GetLicenceInfo(): $CancellablePromise<$models.LicenceInfo> {
-    return $Call.ByID(2873021164).then(($result: any) => {
-        return $$createType12($result);
-    });
+    return $Call.ByID(2873021164);
 }
 
 /**
@@ -213,9 +187,7 @@ export function GetLicenceInfo(): $CancellablePromise<$models.LicenceInfo> {
  * widths. It is empty until a Persistent layout has been saved.
  */
 export function GetLogbookLayout(): $CancellablePromise<$models.LogbookLayout> {
-    return $Call.ByID(1001977550).then(($result: any) => {
-        return $$createType13($result);
-    });
+    return $Call.ByID(1001977550);
 }
 
 /**
@@ -223,18 +195,14 @@ export function GetLogbookLayout(): $CancellablePromise<$models.LogbookLayout> {
  * widths. It is empty until a Persistent layout has been saved.
  */
 export function GetLoggingListLayout(): $CancellablePromise<$models.LoggingListLayout> {
-    return $Call.ByID(1975571648).then(($result: any) => {
-        return $$createType14($result);
-    });
+    return $Call.ByID(1975571648);
 }
 
 /**
  * GetLookups returns the continent, country, station and choice lists.
  */
 export function GetLookups(): $CancellablePromise<$models.LookupData> {
-    return $Call.ByID(723266948).then(($result: any) => {
-        return $$createType15($result);
-    });
+    return $Call.ByID(723266948);
 }
 
 /**
@@ -248,28 +216,22 @@ export function GetMode(): $CancellablePromise<string> {
  * GetQSLAAudioInfo returns the audio attachment state for the logging form.
  */
 export function GetQSLAAudioInfo(entryID: number): $CancellablePromise<$models.QSLAAudioInfo> {
-    return $Call.ByID(2090699680, entryID).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(2090699680, entryID);
 }
 
 /**
  * GetQSLAAudioPlayback returns the audio clip as a data URL for the player.
  */
 export function GetQSLAAudioPlayback(entryID: number): $CancellablePromise<$models.QSLAAudioPlayback> {
-    return $Call.ByID(2362739861, entryID).then(($result: any) => {
-        return $$createType16($result);
-    });
+    return $Call.ByID(2362739861, entryID);
 }
 
 /**
  * GetRadioStatus reports the rig client's state. The main window uses it to
  * show the connection and (when connected) the current frequency and mode.
  */
-export function GetRadioStatus(): $CancellablePromise<{ [_ in string]?: any }> {
-    return $Call.ByID(3170807714).then(($result: any) => {
-        return $$createType17($result);
-    });
+export function GetRadioStatus(): $CancellablePromise<{ [_ in string]?: any } | null> {
+    return $Call.ByID(3170807714);
 }
 
 /**
@@ -277,19 +239,15 @@ export function GetRadioStatus(): $CancellablePromise<{ [_ in string]?: any }> {
  * widths. It is empty until a Persistent layout has been saved.
  */
 export function GetReferenceListLayout(): $CancellablePromise<$models.ReferenceListLayout> {
-    return $Call.ByID(3727006780).then(($result: any) => {
-        return $$createType18($result);
-    });
+    return $Call.ByID(3727006780);
 }
 
 /**
  * GetRigModels lists the radios known to the rigctld binary this app will
  * launch, so the model numbers offered always match that binary.
  */
-export function GetRigModels(): $CancellablePromise<$models.RigModel[]> {
-    return $Call.ByID(1849208755).then(($result: any) => {
-        return $$createType20($result);
-    });
+export function GetRigModels(): $CancellablePromise<$models.RigModel[] | null> {
+    return $Call.ByID(1849208755);
 }
 
 /**
@@ -306,28 +264,22 @@ export function GetRigctlVersion(): $CancellablePromise<string> {
  * dropdown. Every /dev entry is offered, including the phantom ttyS ports that
  * most PCs have: the dialog shows what the system exposes.
  */
-export function GetSerialPorts(): $CancellablePromise<$models.SerialPort[]> {
-    return $Call.ByID(3852485591).then(($result: any) => {
-        return $$createType22($result);
-    });
+export function GetSerialPorts(): $CancellablePromise<$models.SerialPort[] | null> {
+    return $Call.ByID(3852485591);
 }
 
 /**
  * GetSettings returns the current settings for the Settings window.
  */
 export function GetSettings(): $CancellablePromise<$models.Settings> {
-    return $Call.ByID(2530441124).then(($result: any) => {
-        return $$createType23($result);
-    });
+    return $Call.ByID(2530441124);
 }
 
 /**
  * GetStats calculates summary numbers and breakdowns from the database.
  */
 export function GetStats(): $CancellablePromise<$models.Stats> {
-    return $Call.ByID(2157106104).then(($result: any) => {
-        return $$createType24($result);
-    });
+    return $Call.ByID(2157106104);
 }
 
 /**
@@ -344,9 +296,7 @@ export function HasSavedWindowGeometry(name: string): $CancellablePromise<boolea
  * every row to the logbook.
  */
 export function ImportCSV(path: string): $CancellablePromise<$models.ImportResult> {
-    return $Call.ByID(345051854, path).then(($result: any) => {
-        return $$createType25($result);
-    });
+    return $Call.ByID(345051854, path);
 }
 
 /**
@@ -359,19 +309,15 @@ export function IsDevelopment(): $CancellablePromise<boolean> {
 /**
  * ListEntries returns log entries matching the filter, sorted as requested.
  */
-export function ListEntries(filter: $models.LogFilter): $CancellablePromise<$models.LogEntry[]> {
-    return $Call.ByID(1155301949, filter).then(($result: any) => {
-        return $$createType26($result);
-    });
+export function ListEntries(filter: $models.LogFilter): $CancellablePromise<$models.LogEntry[] | null> {
+    return $Call.ByID(1155301949, filter);
 }
 
 /**
  * ListQSLAttachments returns the staged and stored attachments for a logging.
  */
-export function ListQSLAttachments(entryID: number): $CancellablePromise<$models.QSLAttachment[]> {
-    return $Call.ByID(3448858201, entryID).then(($result: any) => {
-        return $$createType3($result);
-    });
+export function ListQSLAttachments(entryID: number): $CancellablePromise<$models.QSLAttachment[] | null> {
+    return $Call.ByID(3448858201, entryID);
 }
 
 export function MarkReportRun(organization: number, date: string): $CancellablePromise<void> {
@@ -382,9 +328,7 @@ export function MarkReportRun(organization: number, date: string): $CancellableP
  * OpenMainWindow creates the main Logbook window with the application menu.
  */
 export function OpenMainWindow(url: string): $CancellablePromise<application$0.WebviewWindow | null> {
-    return $Call.ByID(73268286, url).then(($result: any) => {
-        return $$createType28($result);
-    });
+    return $Call.ByID(73268286, url);
 }
 
 export function OpenProjectHomepage(): $CancellablePromise<void> {
@@ -442,18 +386,14 @@ export function ResetQSLAttachmentDraft(): $CancellablePromise<void> {
  * when no match is known.
  */
 export function ResolveCountryName(name: string): $CancellablePromise<$models.CountryRecord | null> {
-    return $Call.ByID(1119364894, name).then(($result: any) => {
-        return $$createType30($result);
-    });
+    return $Call.ByID(1119364894, name);
 }
 
 /**
  * SaveChoice adds a fixed list value for a field.
  */
 export function SaveChoice(rec: $models.ChoiceRecord): $CancellablePromise<$models.ChoiceRecord> {
-    return $Call.ByID(2779791913, rec).then(($result: any) => {
-        return $$createType31($result);
-    });
+    return $Call.ByID(2779791913, rec);
 }
 
 /**
@@ -461,9 +401,7 @@ export function SaveChoice(rec: $models.ChoiceRecord): $CancellablePromise<$mode
  * invented: an ID of 0 is resolved by name/alias to its NASWA entry.
  */
 export function SaveCountry(rec: $models.CountryRecord): $CancellablePromise<$models.CountryRecord> {
-    return $Call.ByID(2513993392, rec).then(($result: any) => {
-        return $$createType29($result);
-    });
+    return $Call.ByID(2513993392, rec);
 }
 
 /**
@@ -479,9 +417,7 @@ export function SaveCountryMapping(alias: string, countryID: number): $Cancellab
  * loggings.station_id links directly to the resolved station record.
  */
 export function SaveEntry(entry: $models.LogEntry): $CancellablePromise<$models.LogEntry> {
-    return $Call.ByID(1994379618, entry).then(($result: any) => {
-        return $$createType10($result);
-    });
+    return $Call.ByID(1994379618, entry);
 }
 
 /**
@@ -529,9 +465,7 @@ export function SaveSettings(s: $models.Settings): $CancellablePromise<void> {
  * SaveStation creates a station record when ID is 0 or updates an existing one.
  */
 export function SaveStation(rec: $models.StationRecord): $CancellablePromise<$models.StationRecord> {
-    return $Call.ByID(281716038, rec).then(($result: any) => {
-        return $$createType32($result);
-    });
+    return $Call.ByID(281716038, rec);
 }
 
 /**
@@ -539,9 +473,7 @@ export function SaveStation(rec: $models.StationRecord): $CancellablePromise<$mo
  * are only offered when the Utility Station option is selected.
  */
 export function SaveUtilityCountry(rec: $models.CountryRecord): $CancellablePromise<$models.CountryRecord> {
-    return $Call.ByID(1042352028, rec).then(($result: any) => {
-        return $$createType29($result);
-    });
+    return $Call.ByID(1042352028, rec);
 }
 
 /**
@@ -617,9 +549,7 @@ export function SuggestImportPath(): $CancellablePromise<string> {
  * Add Logging window.
  */
 export function TakePendingEdit(): $CancellablePromise<$models.LogEntry | null> {
-    return $Call.ByID(3850996923).then(($result: any) => {
-        return $$createType33($result);
-    });
+    return $Call.ByID(3850996923);
 }
 
 /**
@@ -694,39 +624,3 @@ export function ValidateReportsLocation(path: string): $CancellablePromise<void>
 export function ViewQSLAttach(attachmentID: number): $CancellablePromise<void> {
     return $Call.ByID(3095026135, attachmentID);
 }
-
-// Private type creation functions
-const $$createType0 = $Create.Array($Create.Any);
-const $$createType1 = $models.QSLAAudioInfo.createFrom;
-const $$createType2 = $models.QSLAttachment.createFrom;
-const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = $models.Report.createFrom;
-const $$createType5 = $Create.Nullable($$createType4);
-const $$createType6 = $models.AppInfo.createFrom;
-const $$createType7 = $models.CountryMapping.createFrom;
-const $$createType8 = $Create.Array($$createType7);
-const $$createType9 = $models.DaemonStatus.createFrom;
-const $$createType10 = $models.LogEntry.createFrom;
-const $$createType11 = $models.FilterOptions.createFrom;
-const $$createType12 = $models.LicenceInfo.createFrom;
-const $$createType13 = $models.LogbookLayout.createFrom;
-const $$createType14 = $models.LoggingListLayout.createFrom;
-const $$createType15 = $models.LookupData.createFrom;
-const $$createType16 = $models.QSLAAudioPlayback.createFrom;
-const $$createType17 = $Create.Map($Create.Any, $Create.Any);
-const $$createType18 = $models.ReferenceListLayout.createFrom;
-const $$createType19 = $models.RigModel.createFrom;
-const $$createType20 = $Create.Array($$createType19);
-const $$createType21 = $models.SerialPort.createFrom;
-const $$createType22 = $Create.Array($$createType21);
-const $$createType23 = $models.Settings.createFrom;
-const $$createType24 = $models.Stats.createFrom;
-const $$createType25 = $models.ImportResult.createFrom;
-const $$createType26 = $Create.Array($$createType10);
-const $$createType27 = application$0.WebviewWindow.createFrom;
-const $$createType28 = $Create.Nullable($$createType27);
-const $$createType29 = $models.CountryRecord.createFrom;
-const $$createType30 = $Create.Nullable($$createType29);
-const $$createType31 = $models.ChoiceRecord.createFrom;
-const $$createType32 = $models.StationRecord.createFrom;
-const $$createType33 = $Create.Nullable($$createType10);
